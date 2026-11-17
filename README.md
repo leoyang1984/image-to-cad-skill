@@ -80,7 +80,7 @@ ln -s ../../skills/image-to-cad .agents/skills/image-to-cad
   --source clean-lines.png --input-route linework --output lines-v1
 ```
 
-清晰的原图可直接整理布局。填充密集的图纸可先做简化稿，逐区核查开口、墙板柱连接和坡道方向，经用户确认后使用 `--simplified approved.png --approved`。已有干净线稿可提取普通矢量路径，再判断建筑语义。简化提示词与无生图工具时的交接方式见[工作流](skills/image-to-cad/references/scope.md)。剖面构件、规整容差和报告格式见[剖面规范](skills/image-to-cad/references/section.md)。
+清晰的原图可直接整理布局。填充密集的图纸可先做简化稿，逐区核查开口、墙板柱连接和坡道方向，经用户确认后使用 `--simplified approved.png --approved`。已有干净线稿可提取普通矢量路径，再判断建筑语义。简化提示词与无生图工具时的交接方式见[工作流](skills/image-to-cad/references/scope.md)。可选连续剖切轮廓、标高与轴号，以及按楼面定位的投影门。布局字段与报告格式见[剖面规范](skills/image-to-cad/references/section.md)。
 
 ## 输出与质量 / Deliverables
 

@@ -40,6 +40,30 @@
 - `relationships` 中 `connects` 检查两构件是否相接。坡道的 `axis` 从实际起点写到终点。用 `ramp_start` 与 `ramp_end` 从坡道分别指向相邻的楼板 ID。遮挡使关系不明时设 `certainty: "needs_confirmation"`，保留推断边界。报告记录各端距离与高差，供人工核查。未声明的关系不会被推断。
 - `interpretation` 可用 `human`、`agent`、`model_assisted` 或 `unspecified`。程序线条提取自动写 `automatic_linework`。用 `omitted`、`regularization`、`unresolved_questions` 记录取舍、人工规整和待查问题。
 
+## 剖切轮廓、看线与标注
+
+剖到的墙、梁、板、柱、基础和有实体轮廓的坡道用粗线表达。剖切面后方可见的梁底、墙边或玻璃边线，可用 `kind: "seen"` 和 `paths` 放到细线层 `S-SEEN`。先根据原图区分剖切和投影，再记录可辨认的楼面，可用其 `y` 对齐同一楼面的投影门。仅在原图有依据时统一同类构件厚度、楼层间距或门高，保留原图的错层、开口和踏步。
+
+下面是可追加的字段。示例中的 `s1` 指向本层的楼板构件，`l1` 的 `y` 对应楼板顶面。
+
+```json
+{
+  "levels": [
+    {"id": "l1", "y": 320, "marker_x": [495, 590], "label": "首层", "elevation": "+0.000"}
+  ],
+  "grids": [
+    {"id": "grid-a", "x": 90, "span": [45, 360], "label": "A", "bubble_x": 68}
+  ],
+  "presentation": {"cut_outline": true, "poche": false}
+}
+```
+
+- `levels` 的 `id` 唯一，`y` 为原图像素坐标。只有提供 `marker_x: [左, 右]` 和 `label` 或 `elevation` 时才输出 `S-LEVEL`。标高文字按原图转写，几何单位仍未校准。
+- `grids` 的 `id` 唯一，`x` 及 `span: [上, 下]` 定位垂直轴线，`label` 为轴号。可用 `bubble_x` 向旁边错开轴号圆，`span` 底部留出轴号空间。轴线、轴号和文字都在 `S-GRID`。
+- 会切开剖切墙的门继续用 `kind: "door"` 和 `host`。仅在剖切面后方看见的门，可在 `components` 使用 `{"id":"d1","kind":"projected_door","level":"l1","slab":"s1","x":140,"width":32,"height":72,"door_type":"swing","hinge":"left"}`。编译器检查门底由指定楼板支承，并检查门框是否侵入剖切结构。投影门在 `S-DOOR-PROJECTED` 输出可编辑线条，不切墙。`door_type` 可用 `plain`、`swing`、`double`、`sliding` 或 `elevator`。不确定时设 `certainty: "needs_confirmation"`，仅绘轮廓。有门型但合页位置不明时省略 `hinge`。楼面或支承无法判断时，用 `unresolved` 保留可见几何。
+- `presentation.cut_outline` 启用 `S-CUT-OUTLINE`，在洞口切割后合并相接的剖切结构边界，保留洞口和中庭等内部留白。完整被连续轮廓覆盖的结构图层初始关闭，可在 CAD 或对照页重新打开，原有构件仍可逐件编辑。含独立细部路径或只有轴线的坡道，其图层初始可见。
+- 同时设置 `presentation.poche: true` 时，另在 `S-CUT-FILL` 加灰色剖切填充。填充分层并保留孔洞，省略该选项时保持纯线条结构底图。
+
 ## 规整与开口保护
 
 容差按图像较短边换算为像素，范围为 0–0.02。局部线段长度与构件厚度会进一步限制移动量。
@@ -58,11 +82,11 @@
 
 | 指标 | 检查 |
 | --- | --- |
-| Relationship | 已声明连接、宿主洞口切割、坡道端点与走向、未知构件和未声明的坡道端点。连通性需要结合原图人工判断。 |
+| Relationship | 已声明连接、宿主洞口切割、投影门支承与避让、坡道端点与走向、未知构件和未声明的坡道端点。连通性需要结合原图人工判断。 |
 | Geometry | 闭合轮廓合法性、重合边、同类实体重叠、短线与规整记录。短踏步可能是合法几何。 |
-| Editability | DXF 回读、图层、构件 ID（XDATA）、原生 LINE/LWPOLYLINE、可编辑图元比例。 |
-| Cleanliness | 结构层有无填充或文字，是否仍有未分类线条。杂纹或有意保留的投影线由视觉验收判断。 |
+| Editability | DXF 回读、图层、构件 ID（XDATA）、构件用原生 LINE/LWPOLYLINE，可选表现和标注单独计数。 |
+| Cleanliness | 填充和文字是否位于选用的专用图层，是否仍有未分类线条。杂纹或有意保留的投影线由视觉验收判断。 |
 
 输出 `redrawn.dxf`、`cad-preview.png`、`layout.json`、`report.json` 和 `review.html`。使用确认稿时还生成 `cleaned.png`。对照页可切换原图、确认稿、DXF 和各构件层。相同布局、源图和设置生成相同图元，DXF 保存元数据可能含时间。设计修改优先从布局或 DXF 构件着手。
 
-合成回归可用 `python examples/section_smoke.py` 运行，覆盖无填充剖面、多层剖面、门窗与通行构件、保护区、简化稿版本和普通线稿提取。
+合成回归可用 `python examples/section_smoke.py` 运行，覆盖无填充剖面、多层剖面、门窗与通行构件、剖切表现和投影门校验、保护区、简化稿版本和普通线稿提取。

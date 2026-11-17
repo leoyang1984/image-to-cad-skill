@@ -67,6 +67,67 @@ def write_overlay_page(out, frame, *, source_path, simplified_path, dxf, labels,
     return doc
 
 
+def write_section_review(out, frame, *, source_path, simplified_path, dxf, labels, title,
+                         views, filename, focus=None):
+    """Render the saved DXF, including optional hatches, dashes and annotations."""
+    import ezdxf
+    from ezdxf.addons.drawing import Frontend, RenderContext, config, layout, svg
+    from ezdxf.addons.drawing.pymupdf import PyMuPdfBackend
+    from ezdxf.math import BoundingBox2d
+
+    doc = ezdxf.readfile(dxf)
+    space = doc.modelspace()
+    width, height = frame[2:]
+    bounds = BoundingBox2d([(-.5, -.5), (width - .5, height - .5)])
+    preview_bounds = bounds
+    if focus:
+        x1, y1, x2, y2 = focus
+        preview_bounds = BoundingBox2d([(x1, height - 1 - y2), (x2, height - 1 - y1)])
+    size = preview_bounds.size
+    settings = config.Configuration(background_policy=config.BackgroundPolicy.WHITE,
+                                    lineweight_scaling=1.6)
+    backend = PyMuPdfBackend()
+    Frontend(RenderContext(doc), backend, settings).draw_layout(space)
+    preview = backend.get_pixmap_bytes(
+        layout.Page(size.x, size.y, units=layout.Units.px), fmt='png',
+        dpi=192 if size.x * size.y <= 2_500_000 else 96, render_box=preview_bounds,
+    )
+    (out / 'cad-preview.png').write_bytes(preview)
+
+    settings = settings.with_changes(background_policy=config.BackgroundPolicy.OFF)
+    page = layout.Page(width, height, units=layout.Units.px)
+    groups, legend = [], []
+    used = {ent.dxf.layer for ent in space}
+    for name, label in labels.items():
+        if name not in used:
+            continue
+        layer = doc.layers.get(name)
+        off = layer.is_off()
+        try:
+            layer.on()
+            backend = svg.SVGBackend()
+            Frontend(RenderContext(doc), backend, settings).draw_layout(
+                space, filter_func=lambda ent: ent.dxf.layer == name)
+            vector = backend.get_string(page, render_box=bounds, xml_declaration=False)
+        finally:
+            if off:
+                layer.off()
+        # Embed independently so style rules generated for one SVG stay in that layer.
+        encoded = base64.b64encode(vector.encode()).decode()
+        display = ' display="none"' if off else ''
+        checked = '' if off else ' checked'
+        escaped = html.escape(name, quote=True)
+        groups.append(f'<g data-layer="{escaped}"{display}><image x="-.5" y="-.5" '
+                      f'width="{width}" height="{height}" href="data:image/svg+xml;base64,{encoded}"/></g>')
+        color = '#{:02x}{:02x}{:02x}'.format(*layer.rgb)
+        legend.append(f'<label style="color:{color}"><input type="checkbox" data-toggle="{escaped}"'
+                      f'{checked}> {html.escape(label)}</label>')
+    write_review_page(out, frame, source_path=source_path, simplified_path=simplified_path, dxf=dxf,
+                      title=title, views=views, filename=filename, focus=focus,
+                      svg_parts=groups, legend=legend)
+    return doc
+
+
 def write_trace_review(out, frame, *, source_path, simplified_path, dxf, hatches):
     groups = {}
     for hatch in hatches:

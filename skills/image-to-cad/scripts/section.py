@@ -6,6 +6,8 @@ from math import dist, isfinite
 import ezdxf
 from shapely import LineString, Point, Polygon, STRtree, union_all
 
+import section_drafting as drafting
+
 from regularize import (clean_linework, clean_vertices, segment_quality, straighten_axis,
                         straighten_outline, tolerances)
 
@@ -15,6 +17,8 @@ LAYERS = {
     'beam': ('S-BEAM', '梁', (77, 72, 104)),
     'column': ('S-COLUMN', '柱', (55, 95, 79)),
     'door': ('S-DOOR', '门及门洞', (155, 82, 45)),
+    'projected_door': ('S-DOOR-PROJECTED', '投影门', (25, 128, 91)),
+    'seen': ('S-SEEN', '看线', (86, 96, 110)),
     'window': ('S-WINDOW', '窗及窗洞', (30, 120, 145)),
     'stair': ('S-STAIR', '楼梯', (137, 85, 135)),
     'ramp': ('S-RAMP', '坡道', (193, 74, 44)),
@@ -24,6 +28,7 @@ LAYERS = {
 }
 SOLIDS = {'wall', 'slab', 'beam', 'column', 'foundation'}
 OPENINGS = {'door', 'window', 'unresolved'}
+LINEWEIGHTS = {**{kind: 50 for kind in SOLIDS | {'ramp'}}, 'seen': 18, 'projected_door': 25}
 CERTAINTIES = {'clear', 'needs_confirmation'}
 INTERPRETATIONS = {'agent', 'human', 'model_assisted', 'automatic_linework', 'unspecified'}
 APP_ID = 'I2CAD_SECTION'
@@ -69,6 +74,8 @@ def parse_component(raw, frame):
         item.setdefault('certainty', 'clear')
     if item['certainty'] not in tuple(CERTAINTIES):
         raise ValueError(f'{name}: invalid certainty')
+    if kind == 'projected_door':
+        return item
     if kind in {'door', 'window'} and 'host' not in item:
         raise ValueError(f'{name}: a door/window requires a wall host (use unresolved if unknown)')
     if 'host' in item and (kind not in OPENINGS or not isinstance(item['host'], str) or 'outline' not in item):
@@ -127,12 +134,13 @@ def parse_relations(raw, items):
     return relations
 
 
-def apply_regularization(items, relations, barriers, settings, frame):
+def apply_regularization(items, relations, barriers, settings, frame, doors):
     fixed = {relation[key] for relation in relations for key in ('from', 'to')}
     fixed.update(item['host'] for item in items.values() if 'host' in item)
+    fixed.update(items[name]['slab'] for name in doors)
     # Also protect existing or potential contacts that were not explicitly declared.
     names = list(items)
-    shapes = [component_shape(items[name]) for name in names]
+    shapes = [doors[name] if name in doors else component_shape(items[name]) for name in names]
     index = STRtree(shapes)
     for i, name in enumerate(names):
         if items[name]['kind'] not in SOLIDS:
@@ -287,7 +295,7 @@ def opening_symbol(item):
              for a, b in (edges[short], edges[(short + 2) % 4])]]
 
 
-def draw(items, shapes, frame, path, *, focus=None):
+def draw(items, shapes, frame, path, *, focus, cuts, presentation):
     doc = ezdxf.new('R2010')
     doc.units = 0
     width, height = frame[2:]
@@ -297,15 +305,27 @@ def draw(items, shapes, frame, path, *, focus=None):
     else:
         doc.set_modelspace_vport(height, center=(width / 2, height / 2))
     doc.appids.new(APP_ID)
-    for layer, _, rgb in LAYERS.values():
-        doc.layers.new(layer).rgb = rgb
+    used_kinds = {item['kind'] for item in items.values()}
+    for kind, (layer, _, rgb) in LAYERS.items():
+        if kind in {'seen', 'projected_door'} and kind not in used_kinds:
+            continue
+        attrs = {'lineweight': LINEWEIGHTS[kind]} if kind in LINEWEIGHTS else {}
+        doc.layers.new(layer, dxfattribs=attrs).rgb = rgb
+    active = drafting.draw_drafting(doc, cuts, *presentation, frame, rings)
+    if 'S-CUT-OUTLINE' in active:
+        # Only hide a component layer when every object on it is represented by the cut
+        # outline. Keep layers with independent detail paths or axis-only ramps visible.
+        standalone = {item['kind'] for name, item in items.items() if name not in cuts or item.get('paths')}
+        for kind in {items[name]['kind'] for name in cuts} - standalone:
+            doc.layers.get(LAYERS[kind][0]).off()
     msp = doc.modelspace()
     quality_paths = []
     for name, item in items.items():
         layer = LAYERS[item['kind']][0]
         outlines = (list(rings(shapes[name])) if item['kind'] in SOLIDS else
                     [item['outline']] if 'outline' in item else [])
-        paths = list(item.get('paths', []))
+        paths = (drafting.door_strokes(item, shapes[name]) if item['kind'] == 'projected_door'
+                 else list(item.get('paths', [])))
         if item['kind'] in {'door', 'window'}:
             outlines = []
             paths.extend(opening_symbol(item))
@@ -330,7 +350,7 @@ def draw(items, shapes, frame, path, *, focus=None):
     if not quality_paths:
         raise ValueError('Section has no editable geometry')
     doc.saveas(path)
-    return quality_paths
+    return quality_paths, active
 
 
 def compile_section(model, frame, path):
@@ -353,15 +373,25 @@ def compile_section(model, frame, path):
         if item['id'] in items:
             raise ValueError(f"Duplicate component ID: {item['id']}")
         items[item['id']] = item
+    presentation = drafting.parse_drafting(model, frame, point)
+    _, levels, _, _ = presentation
+    doors = {name: drafting.projected_door(item, levels, frame, point) for name, item in items.items()
+             if item['kind'] == 'projected_door'}
     relations = parse_relations(model.get('relationships', []), items)
     settings = tolerances(frame, model.get('tolerances', {}))
     barriers = [polygon(points(ring, frame, 3)) for ring in model.get('protected_openings', [])]
     barriers.extend(polygon(item['outline']) for item in items.values()
                     if item['kind'] in OPENINGS and 'outline' in item)
-    operations = apply_regularization(items, relations, barriers, settings, frame)
-    shapes = {name: component_shape(item) for name, item in items.items()}
+    operations = apply_regularization(items, relations, barriers, settings, frame, doors)
+    shapes = {name: doors[name] if name in doors else component_shape(item) for name, item in items.items()}
     openings = apply_openings(items, shapes)
     relationships = relationship_report(items, shapes, relations, openings, settings['relationship'])
+    cuts = drafting.cut_shapes(items, shapes, SOLIDS)
+    if doors:
+        relationships['projected_doors'] = drafting.check_projected_doors(
+            items, shapes, cuts, settings['relationship'])
+        if relationships['status'] == 'not_assessed':
+            relationships['status'] = 'pass'
     focus = model.get('focus')
     if focus is not None:
         if not isinstance(focus, list) or len(focus) != 4:
@@ -369,7 +399,8 @@ def compile_section(model, frame, path):
         a, b = point(focus[:2], frame), point(focus[2:], frame)
         if not a[0] < b[0] or not a[1] < b[1]:
             raise ValueError('focus must have positive area')
-    paths = draw(items, shapes, frame, path, focus=focus)
+    paths, presentation_layers = draw(items, shapes, frame, path, focus=focus, cuts=cuts,
+                                      presentation=presentation)
     model = model | {'components': list(items.values()), 'relationships': relations,
                      'interpretation': interpretation, 'intent': 'reconstruct'}
     geometry = segment_quality(paths, settings['tolerance'])
@@ -382,6 +413,7 @@ def compile_section(model, frame, path):
     return model, {
         'component_counts': dict(sorted(Counter(item['kind'] for item in items.values()).items())),
         'relationship': relationships, 'geometry': geometry, 'regularization_px': settings,
+        'presentation_layers': sorted(presentation_layers),
         'regularization_changes': operations, 'out_of_scope': model.get('omitted', []),
         'unresolved_questions': model.get('unresolved_questions', []),
         'interpretation': interpretation,
@@ -398,7 +430,15 @@ def audit_section(doc, model, report):
     ids = set()
     per_component = defaultdict(list)
     height = model['frame'][3]
+    presentation = set(report['presentation_layers'])
+    presentation_counts = Counter()
     for entity in entities:
+        layer = entity.dxf.layer
+        if layer in drafting.ENTITY_TYPES:
+            if layer not in presentation or entity.dxftype() not in drafting.ENTITY_TYPES[layer]:
+                raise ValueError('Unexpected section presentation entity')
+            presentation_counts[layer] += 1
+            continue
         data = entity.get_xdata(APP_ID)
         if len(data) != 1 or data[0].value not in expected or expected[data[0].value] != entity.dxf.layer:
             raise ValueError('Invalid component ID or layer in DXF readback')
@@ -424,12 +464,14 @@ def audit_section(doc, model, report):
             if not saved_axis.equals_exact(LineString(item['axis']), EPSILON):
                 raise ValueError(f"{item['id']}: saved ramp direction or geometry changed")
     types = Counter(entity.dxftype() for entity in entities)
-    if ids != set(expected) or set(types) - {'LINE', 'LWPOLYLINE'}:
+    if ids != set(expected) or set(presentation_counts) != presentation:
         raise ValueError('Unexpected types or missing components in section DXF readback')
     report['editability'] = {'status': 'pass', 'component_ids': len(ids), 'editable_entity_ratio': 1.0,
-                             'entity_types': dict(types), 'layers': dict(Counter(e.dxf.layer for e in entities))}
+                             'entity_types': dict(types), 'layers': dict(Counter(e.dxf.layer for e in entities)),
+                             'presentation_entities_by_layer': dict(presentation_counts)}
     report['cleanliness'] = {
         'status': 'needs_review' if 'S-LINEWORK' in expected.values() else 'pass',
-        'hatch_entities': 0, 'text_entities': 0, 'unclassified_linework': 'S-LINEWORK' in expected.values(),
+        'hatch_entities': types['HATCH'], 'text_entities': types['TEXT'],
+        'unclassified_linework': 'S-LINEWORK' in expected.values(),
         'visual_review_required': True,
     }

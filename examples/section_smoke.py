@@ -8,6 +8,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 import ezdxf
+from ezdxf.tools.text_size import text_size
 from PIL import Image, ImageDraw
 from shapely import LineString, Polygon
 
@@ -37,14 +38,15 @@ def execute(work, name, components=None, relationships=(), *, source='source.png
     return result, finished
 
 
-def read_result(result, finished, *, cleaned=False):
+def read_result(result, finished, *, cleaned=False, additional_types=()):
     assert not finished.returncode, finished.stderr
     expected = {'redrawn.dxf', 'cad-preview.png', 'layout.json', 'report.json', 'review.html'}
     assert {p.name for p in result.iterdir()} == expected | ({'cleaned.png'} if cleaned else set())
     dxf = ezdxf.readfile(result / 'redrawn.dxf')
     audit = dxf.audit()
     assert not audit.errors and not audit.fixes and dxf.units == 0
-    assert len(dxf.modelspace()) and {e.dxftype() for e in dxf.modelspace()} <= {'LINE', 'LWPOLYLINE'}
+    assert len(dxf.modelspace())
+    assert {e.dxftype() for e in dxf.modelspace()} <= {'LINE', 'LWPOLYLINE', *additional_types}
     with Image.open(result / 'cad-preview.png') as preview:
         assert preview.convert('L').getextrema()[0] < 200
     return (dxf, json.loads((result / 'report.json').read_text()),
@@ -54,6 +56,8 @@ def read_result(result, finished, *, cleaned=False):
 def entities(doc):
     grouped = {}
     for entity in doc.modelspace():
+        if not entity.has_xdata('I2CAD_SECTION'):
+            continue
         name = entity.get_xdata('I2CAD_SECTION')[0].value
         if entity.dxftype() == 'LINE':
             a, b = entity.dxf.start, entity.dxf.end
@@ -148,6 +152,63 @@ def circulation(work):
     assert process.returncode and 'unknown wall host' in process.stderr and not bad.exists()
 
 
+def drafting(work):
+    parts = [
+        rect('slab', 'floor', 60, 320, 420, 336),
+        rect('slab', 'roof', 60, 85, 420, 100),
+        rect('wall', 'west', 60, 100, 75, 320),
+        rect('wall', 'east', 405, 100, 420, 320),
+        {'id': 'soffit', 'kind': 'seen', 'paths': [[[75, 110], [405, 110]]]},
+        {'id': 'door', 'kind': 'projected_door', 'level': 'l1', 'slab': 'floor',
+         'x': 120, 'width': 34, 'height': 70, 'door_type': 'swing', 'hinge': 'left'},
+        {'id': 'uncertain', 'kind': 'projected_door', 'level': 'l1', 'slab': 'floor',
+         'x': 240, 'width': 34, 'height': 70, 'door_type': 'elevator', 'certainty': 'needs_confirmation'},
+    ]
+    level_label = 'This long floor label should fit inside its marker line'
+    levels = [{'id': 'l1', 'y': 320, 'marker_x': [465, 580], 'label': level_label, 'elevation': '+0.000'}]
+    grids = [{'id': 'a', 'x': 66, 'span': [50, 350], 'label': 'A', 'bubble_x': 44}]
+    result, finished = execute(work, 'drafting', parts, levels=levels, grids=grids,
+                               presentation={'cut_outline': True, 'poche': True})
+    dxf, report, model = read_result(result, finished, additional_types={'HATCH', 'TEXT', 'CIRCLE'})
+    drawn = entities(dxf)
+    assert set(drawn) == {part['id'] for part in parts}
+    drafts = list(dxf.modelspace())
+    cut = [e for e in drafts if e.dxf.layer == 'S-CUT-OUTLINE']
+    fills = [e for e in drafts if e.dxftype() == 'HATCH']
+    assert len(cut) == 2 and all(e.closed for e in cut)  # Outer contour and the preserved void.
+    assert len(fills) == 1 and len(fills[0].paths) == 2
+    assert dxf.layers.get('S-WALL').is_off() and dxf.layers.get('S-SLAB').is_off()
+    assert dxf.layers.get('S-CUT-OUTLINE').dxf.lineweight > dxf.layers.get('S-SEEN').dxf.lineweight
+    assert dxf.layers.get('S-GRID').dxf.linetype == 'SECTION_CENTER'
+    text = {e.dxf.text: e for e in drafts if e.dxftype() == 'TEXT'}
+    assert set(text) == {'A', level_label, '+0.000'}
+    assert text[level_label].dxf.insert.x + text_size(text[level_label]).width <= 580
+    assert drawn['door'][0][2][0] == (120, 320) and len(drawn['door']) == 3
+    assert len(drawn['uncertain']) == 1
+    assert not report['relationship']['hosted_openings']
+    assert len(report['relationship']['projected_doors']) == 2
+    assert model['levels'] == levels and model['grids'] == grids
+    html = (result / 'review.html').read_text()
+    assert 'data-toggle="S-WALL">' in html and 'data-layer="S-WALL" display="none"' in html
+    assert 'data-toggle="S-CUT-FILL" checked' in html and 'data-toggle="S-LEVEL" checked' in html
+    with Image.open(result / 'cad-preview.png') as preview:
+        # Solid structure is gray, while the ring's central void remains white.
+        assert preview.getpixel((160, 185))[:3] == (184, 190, 197)
+        assert preview.getpixel((400, 400))[:3] == (255, 255, 255)
+
+    outline, _, _ = read_result(*execute(work, 'outline-only', parts[:5],
+                                          presentation={'cut_outline': True}))
+    assert outline.modelspace().query('LWPOLYLINE[layer=="S-CUT-OUTLINE"]')
+    assert 'S-CUT-FILL' not in outline.layers
+
+    for label, x, error in [('floating', 435, 'does not stand on slab'),
+                            ('overlapping', 58, 'overlaps cut structure')]:
+        broken = copy.deepcopy(parts[:6])
+        broken[-1]['x'] = x
+        failed, process = execute(work, label, broken, levels=levels)
+        assert process.returncode and error in process.stderr and not failed.exists()
+
+
 def routes(work):
     drawing = Image.new('RGB', tuple(FRAME[2:]), 'white')
     draw = ImageDraw.Draw(drawing)
@@ -188,7 +249,7 @@ def main():
         image = Image.new('RGB', tuple(FRAME[2:]), 'white')
         ImageDraw.Draw(image).rectangle((50, 60, 500, 345), outline='black')
         image.save(work / 'source.png')
-        for case in (simple, multi_level, circulation, routes):
+        for case in (simple, multi_level, circulation, drafting, routes):
             case(work)
             print(f'{case.__name__}: passed')
 

@@ -20,7 +20,7 @@ def prepare_image(source, target, page=1, dpi=200):
 
 def export_drawing(args, out):
     import cv2
-    from review_page import write_overlay_page
+    from review_page import write_overlay_page, write_section_review
     from building import compile_layout
     from landscape import LAYERS, write_landscape_dxf
 
@@ -36,8 +36,10 @@ def export_drawing(args, out):
             simplified_meta = prepare_image(args.simplified, simplified)
         extraction = None
         report, views = {}, {}
+        write_preview = write_overlay_page
         if args.mode == 'section':
             from section import LAYERS as SECTION_LAYERS, compile_section
+            from section_drafting import LAYERS as DRAFTING_LAYERS
 
             if model is None:
                 from linework import extract_linework
@@ -56,7 +58,10 @@ def export_drawing(args, out):
             if model.get('focus'):
                 x1, y1, x2, y2 = model['focus']
                 views['section-focus'] = ('放大剖面', f'{x1} {y1} {x2 - x1} {y2 - y1}')
-            labels = {layer: label for layer, label, _ in SECTION_LAYERS.values()}
+            if report['presentation_layers'] or {'seen', 'projected_door'} & report['component_counts'].keys():
+                write_preview = write_section_review
+            labels = {layer: label for layer, (label, _, _) in DRAFTING_LAYERS.items()}
+            labels.update({layer: label for layer, label, _ in SECTION_LAYERS.values()})
             title = '建筑剖面叠合查看'
         elif args.mode == 'building':
             if model['crop_xyxy'] != frame:
@@ -78,7 +83,7 @@ def export_drawing(args, out):
             labels = {layer: label for layer, (label, _) in LAYERS.items()}
             title = '景观平面图叠合查看'
         filename = 'review.html' if args.mode == 'section' else f'{args.output.name}-review.html'
-        saved = write_overlay_page(
+        saved = write_preview(
             out, frame, source_path=source, simplified_path=simplified,
             dxf=out / 'redrawn.dxf', labels=labels, title=title, views=views, filename=filename,
             focus=model.get('focus') if args.mode == 'section' else None,
