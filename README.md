@@ -80,13 +80,13 @@ ln -s ../../skills/image-to-cad .agents/skills/image-to-cad
   --source clean-lines.png --input-route linework --output lines-v1
 ```
 
-清晰的原图可直接整理布局。填充密集的图纸可先做简化稿，逐区核查开口、墙板柱连接和坡道方向，经用户确认后使用 `--simplified approved.png --approved`。已有干净线稿可提取普通矢量路径，再判断建筑语义。简化提示词与无生图工具时的交接方式见[工作流](skills/image-to-cad/references/scope.md)。可选连续剖切轮廓、标高与轴号，以及按楼面定位的投影门。布局字段与报告格式见[剖面规范](skills/image-to-cad/references/section.md)。
+清晰的原图可直接整理布局。填充密集的图纸可先做简化稿，逐区核查开口、墙板柱连接和坡道方向，经用户确认后使用 `--simplified approved.png --approved`。已有干净线稿可提取普通矢量路径，再判断建筑语义。简化提示词与无生图工具时的交接方式见[工作流](skills/image-to-cad/references/scope.md)。可选 1:1 物理比例校准、最粗剖切地坪线、虚线挑空、连续剖切轮廓、标高与轴号、房间标注以及按楼面定位的投影门。布局字段与报告格式见[剖面规范](skills/image-to-cad/references/section.md)。
 
 ## 输出与质量 / Deliverables
 
 导出 `redrawn.dxf`、`cad-preview.png`、`layout.json`、`report.json` 和可切换底图及图层的 `review.html`。使用确认稿时另存 `cleaned.png`，报告保存确认稿哈希。建筑与景观继续支持原有布局和命令。透视钢笔画默认从原图整理路径并生成原生可编辑线条。需要保留灰度笔触时可选分层 HATCH。两种都输出 `cad-vector.svg`。可编辑线条的命令与路径格式见[透视线稿规范](skills/image-to-cad/references/pen-lines.md)。
 
-剖面报告分别检查已声明的关系、几何规整、可编辑性和图面整洁。判断构件类别、遮挡和整体空间连通性需要查看原图。程序自动提取的线条放入未分类层。所有坐标使用未校准像素单位。
+剖面报告分别检查已声明的关系、几何规整、建筑设计逻辑（悬空看线与孤立结构）、可编辑性和图面整洁。判断构件类别、遮挡和整体空间连通性需要查看原图。程序自动提取的线条放入未分类层。未提供 `calibration` 时使用未校准像素单位。
 
 Each route exports editable DXF, a readback preview, a JSON layout and report, and an offline review page. Section reports check declared relationships, geometry, editability and cleanliness. Automatic extraction from clean raster linework leaves paths unclassified. Trace defaults to native editable strokes for architectural perspectives and supports tonal HATCH on request. Existing plan layouts remain supported.
 

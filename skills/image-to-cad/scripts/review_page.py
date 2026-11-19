@@ -68,29 +68,32 @@ def write_overlay_page(out, frame, *, source_path, simplified_path, dxf, labels,
 
 
 def write_section_review(out, frame, *, source_path, simplified_path, dxf, labels, title,
-                         views, filename, focus=None):
+                         views, filename, focus=None, calibration=None):
     """Render the saved DXF, including optional hatches, dashes and annotations."""
     import ezdxf
     from ezdxf.addons.drawing import Frontend, RenderContext, config, layout, svg
     from ezdxf.addons.drawing.pymupdf import PyMuPdfBackend
     from ezdxf.math import BoundingBox2d
+    import section_drafting
 
     doc = ezdxf.readfile(dxf)
     space = doc.modelspace()
     width, height = frame[2:]
-    bounds = BoundingBox2d([(-.5, -.5), (width - .5, height - .5)])
+    px_to_dxf, _, _, _ = section_drafting.make_coord_transforms(frame, calibration)
+    bounds = BoundingBox2d([px_to_dxf((-.5, height - .5)), px_to_dxf((width - .5, -.5))])
     preview_bounds = bounds
+    page_w, page_h = width, height
     if focus:
         x1, y1, x2, y2 = focus
-        preview_bounds = BoundingBox2d([(x1, height - 1 - y2), (x2, height - 1 - y1)])
-    size = preview_bounds.size
+        preview_bounds = BoundingBox2d([px_to_dxf((x1, y2)), px_to_dxf((x2, y1))])
+        page_w, page_h = x2 - x1, y2 - y1
     settings = config.Configuration(background_policy=config.BackgroundPolicy.WHITE,
                                     lineweight_scaling=1.6)
     backend = PyMuPdfBackend()
     Frontend(RenderContext(doc), backend, settings).draw_layout(space)
     preview = backend.get_pixmap_bytes(
-        layout.Page(size.x, size.y, units=layout.Units.px), fmt='png',
-        dpi=192 if size.x * size.y <= 2_500_000 else 96, render_box=preview_bounds,
+        layout.Page(page_w, page_h, units=layout.Units.px), fmt='png',
+        dpi=192 if page_w * page_h <= 2_500_000 else 96, render_box=preview_bounds,
     )
     (out / 'cad-preview.png').write_bytes(preview)
 

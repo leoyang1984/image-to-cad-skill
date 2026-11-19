@@ -38,13 +38,13 @@ def execute(work, name, components=None, relationships=(), *, source='source.png
     return result, finished
 
 
-def read_result(result, finished, *, cleaned=False, additional_types=()):
+def read_result(result, finished, *, cleaned=False, additional_types=(), expected_units=0):
     assert not finished.returncode, finished.stderr
     expected = {'redrawn.dxf', 'cad-preview.png', 'layout.json', 'report.json', 'review.html'}
     assert {p.name for p in result.iterdir()} == expected | ({'cleaned.png'} if cleaned else set())
     dxf = ezdxf.readfile(result / 'redrawn.dxf')
     audit = dxf.audit()
-    assert not audit.errors and not audit.fixes and dxf.units == 0
+    assert not audit.errors and not audit.fixes and dxf.units == expected_units
     assert len(dxf.modelspace())
     assert {e.dxftype() for e in dxf.modelspace()} <= {'LINE', 'LWPOLYLINE', *additional_types}
     with Image.open(result / 'cad-preview.png') as preview:
@@ -209,6 +209,87 @@ def drafting(work):
         assert process.returncode and error in process.stderr and not failed.exists()
 
 
+def engineering_drafting(work):
+    calibration = {
+        'units': 'mm', 'scale_per_px': 25.0, 'origin_px': [60, 320],
+        'basis': 'smoke 25mm/px', 'cross_check_scale_per_px': 24.5,
+    }
+    parts = [
+        rect('slab', 'slab-a', 60, 320, 220, 336),
+        rect('slab', 'slab-b', 220, 320, 420, 338),
+        rect('slab', 'roof', 60, 85, 420, 100),
+        rect('wall', 'west', 60, 100, 75, 320),
+        rect('window', 'win', 55, 160, 80, 240, host='west'),
+        rect('wall', 'east', 405, 100, 420, 320),
+        {'id': 'soffit', 'kind': 'seen', 'paths': [[[75, 110], [405, 110]]]},
+        {'id': 'door', 'kind': 'projected_door', 'level': 'l1', 'slab': 'slab-b',
+         'x': 260, 'width': 34, 'height': 70, 'door_type': 'swing', 'hinge': 'left',
+         'swing_symbol': 'none'},
+    ]
+    links = [
+        relation('west', 'slab-a'), relation('west', 'roof'),
+        relation('east', 'slab-b'), relation('east', 'roof'),
+        relation('slab-a', 'slab-b'),
+    ]
+    levels = [{'id': 'l1', 'y': 320, 'marker_x': [450, 560], 'elevation': '+0.000'}]
+    grids = [{'id': 'ga', 'x': 60, 'span': [50, 350], 'label': 'G', 'bubble_position': 'top'}]
+    ground = [[10, 336], [60, 336], [420, 338], [560, 338]]
+    voids = [{'id': 'v1', 'bounds': [120, 140, 200, 300]}]
+    rooms = [{'id': 'r1', 'label': 'ATRIUM', 'position': [160, 220], 'max_width': 70}]
+    dxf, report, _ = read_result(
+        *execute(work, 'engineering', parts, links, levels=levels, grids=grids, ground_line=ground,
+                 voids=voids, rooms=rooms, calibration=calibration,
+                 presentation={'cut_outline': True, 'poche': True}),
+        additional_types={'HATCH', 'TEXT', 'CIRCLE'}, expected_units=4,
+    )
+    assert report['units'] == 'mm (1:1 calibrated)' and report['dxf_units_code'] == 4
+    assert report['calibration']['scale_discrepancy_pct'] == 2.0
+    assert report['geometry']['duplicate_edges_on_same_layer'] == 0
+    assert report['geometry']['status'] == 'pass'
+    assert report['architectural_audit'] == {'dangling_seen_endpoints': [], 'floating_solids': [], 'status': 'pass'}
+    assert dxf.layers.get('S-GROUND').dxf.lineweight == 80
+    assert dxf.layers.get('S-VOID').dxf.linetype == 'SECTION_DASHED'
+    assert dxf.layers.get('S-WINDOW').dxf.lineweight == 25
+    top_circle = next(e for e in dxf.modelspace() if e.dxf.layer == 'S-GRID' and e.dxftype() == 'CIRCLE')
+    assert top_circle.dxf.center.y > (320 - 50) * 25.0
+    ground_pts = next(e for e in dxf.modelspace() if e.dxf.layer == 'S-GROUND').get_points('xy')
+    assert ground_pts[0] == (-1250.0, -400.0)
+    atrium = next(e for e in dxf.modelspace() if e.dxf.layer == 'S-ROOM' and e.dxftype() == 'TEXT')
+    assert atrium.dxf.text == 'ATRIUM' and atrium.get_placement()[1] == (2500.0, 2500.0, 0.0)
+    win_ents = [e for e in dxf.modelspace() if e.has_xdata('I2CAD_SECTION') and e.get_xdata('I2CAD_SECTION')[0].value == 'win']
+    assert len(win_ents) == 6
+    assert all(0.0 <= p.x <= 375.0 for e in win_ents for p in (e.dxf.start, e.dxf.end))
+    door_ents = [e for e in dxf.modelspace() if e.has_xdata('I2CAD_SECTION') and e.get_xdata('I2CAD_SECTION')[0].value == 'door']
+    assert len(door_ents) == 3
+
+    bad_parts = [
+        *parts,
+        {'id': 'dangling', 'kind': 'seen', 'paths': [[[120, 200], [180, 200]]]},
+        rect('slab', 'float', 450, 150, 520, 165),
+    ]
+    _, audit_rep, _ = read_result(
+        *execute(work, 'engineering-audit', bad_parts, links, levels=levels, ground_line=ground,
+                 calibration=calibration, presentation={'cut_outline': True}),
+        additional_types={'TEXT'}, expected_units=4,
+    )
+    arch = audit_rep['architectural_audit']
+    assert arch['status'] == 'needs_review'
+    assert {e['component'] for e in arch['dangling_seen_endpoints']} == {'dangling'}
+    assert {e['component'] for e in arch['floating_solids']} == {'float'}
+
+    pavilion_parts = [
+        *parts,
+        rect('slab', 'pavilion', 450, 150, 520, 165),
+        {'id': 'pavilion-post', 'kind': 'seen', 'paths': [[[480, 165], [480, 338]]]},
+    ]
+    _, pavilion_rep, _ = read_result(
+        *execute(work, 'engineering-pavilion', pavilion_parts, links, levels=levels, ground_line=ground,
+                 calibration=calibration, presentation={'cut_outline': True}),
+        additional_types={'TEXT'}, expected_units=4,
+    )
+    assert pavilion_rep['architectural_audit'] == {'dangling_seen_endpoints': [], 'floating_solids': [], 'status': 'pass'}
+
+
 def routes(work):
     drawing = Image.new('RGB', tuple(FRAME[2:]), 'white')
     draw = ImageDraw.Draw(drawing)
@@ -249,7 +330,7 @@ def main():
         image = Image.new('RGB', tuple(FRAME[2:]), 'white')
         ImageDraw.Draw(image).rectangle((50, 60, 500, 345), outline='black')
         image.save(work / 'source.png')
-        for case in (simple, multi_level, circulation, drafting, routes):
+        for case in (simple, multi_level, circulation, drafting, engineering_drafting, routes):
             case(work)
             print(f'{case.__name__}: passed')
 

@@ -58,7 +58,7 @@ def export_drawing(args, out):
             if model.get('focus'):
                 x1, y1, x2, y2 = model['focus']
                 views['section-focus'] = ('放大剖面', f'{x1} {y1} {x2 - x1} {y2 - y1}')
-            if report['presentation_layers'] or {'seen', 'projected_door'} & report['component_counts'].keys():
+            if report['presentation_layers'] or {'seen', 'projected_door'} & report['component_counts'].keys() or model.get('calibration'):
                 write_preview = write_section_review
             labels = {layer: label for layer, (label, _, _) in DRAFTING_LAYERS.items()}
             labels.update({layer: label for layer, label, _ in SECTION_LAYERS.values()})
@@ -87,6 +87,7 @@ def export_drawing(args, out):
             out, frame, source_path=source, simplified_path=simplified,
             dxf=out / 'redrawn.dxf', labels=labels, title=title, views=views, filename=filename,
             focus=model.get('focus') if args.mode == 'section' else None,
+            **({'calibration': model.get('calibration')} if write_preview is write_section_review else {}),
         )
         if not len(saved.modelspace()) or cv2.imread(str(out / 'cad-preview.png')) is None:
             raise ValueError('The readback has no previewable entities')
@@ -306,8 +307,8 @@ def main():
             report = export_drawing(args, out)
         if approved_hash:
             report['approved_image_sha256'] = approved_hash
-        report.update(mode=args.mode, intent=args.intent, input_route=args.input_route,
-                      units='uncalibrated raster pixels')
+        report.setdefault('units', 'uncalibrated raster pixels')
+        report.update(mode=args.mode, intent=args.intent, input_route=args.input_route)
         (out / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
         if args.output.exists():
             parser.error(f'Output already exists: {args.output}')

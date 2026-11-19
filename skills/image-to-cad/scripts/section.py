@@ -8,8 +8,8 @@ from shapely import LineString, Point, Polygon, STRtree, union_all
 
 import section_drafting as drafting
 
-from regularize import (clean_linework, clean_vertices, segment_quality, straighten_axis,
-                        straighten_outline, tolerances)
+from regularize import (canonical_edge, clean_linework, clean_vertices, segment_quality,
+                        straighten_axis, straighten_outline, tolerances)
 
 LAYERS = {
     'wall': ('S-WALL', '墙体', (39, 48, 58)),
@@ -28,7 +28,14 @@ LAYERS = {
 }
 SOLIDS = {'wall', 'slab', 'beam', 'column', 'foundation'}
 OPENINGS = {'door', 'window', 'unresolved'}
-LINEWEIGHTS = {**{kind: 50 for kind in SOLIDS | {'ramp'}}, 'seen': 18, 'projected_door': 25}
+LINEWEIGHTS = {
+    **{kind: 50 for kind in SOLIDS | {'ramp'}},
+    'door': 25,
+    'window': 25,
+    'stair': 25,
+    'projected_door': 25,
+    'seen': 18,
+}
 CERTAINTIES = {'clear', 'needs_confirmation'}
 INTERPRETATIONS = {'agent', 'human', 'model_assisted', 'automatic_linework', 'unspecified'}
 APP_ID = 'I2CAD_SECTION'
@@ -281,29 +288,57 @@ def same_layer_overlaps(items, shapes):
     return results
 
 
-def opening_symbol(item):
-    # The cutter is a layout datum. A supplied symbol can represent projected glass or a jamb.
+def _lerp(a, b, t):
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+
+def opening_symbol(item, host_shape=None, tolerance=0.0):
+    # The cutter is a layout datum. Clamping to the host wall renders crisp frames and glazing.
     if item.get('paths'):
         return []
     shape = polygon(item['outline'])
+    if host_shape is not None:
+        clipped = shape.intersection(host_shape)
+        if clipped.geom_type == 'MultiPolygon':
+            clipped = max(clipped.geoms, key=lambda g: g.area)
+        if clipped.geom_type == 'Polygon' and not clipped.is_empty and clipped.area > EPSILON:
+            shape = clipped
     corners = list(shape.minimum_rotated_rectangle.exterior.coords)[:-1]
     edges = [(a, b) for a, b in pairwise([*corners, corners[0]])]
     short = min(range(len(edges)), key=lambda i: dist(*edges[i]))
+    long_edge = (short + 1) % 4
+    opp_short = (short + 2) % 4
+    opp_long = (short + 3) % 4
+    a0, b0 = edges[short]
+    a2, b2 = edges[opp_short]
+    thickness = dist(a0, b0)
+    span = dist(*edges[long_edge])
+    if thickness >= max(3.0, 4.0 * tolerance) and span >= max(4.0, 4.0 * tolerance):
+        return [
+            [a0, b0],
+            [a2, b2],
+            list(edges[long_edge]),
+            list(edges[opp_long]),
+            [_lerp(a0, b0, 0.35), _lerp(b2, a2, 0.35)],
+            [_lerp(a0, b0, 0.65), _lerp(b2, a2, 0.65)],
+        ]
     if item['kind'] == 'door':
-        return [list(edges[short])]
-    return [[tuple((x + y) / 2 for x, y in zip(a, b))
-             for a, b in (edges[short], edges[(short + 2) % 4])]]
+        return [[a0, b0]]
+    return [[_lerp(a0, b0, 0.5), _lerp(a2, b2, 0.5)]]
 
 
-def draw(items, shapes, frame, path, *, focus, cuts, presentation):
+def draw(items, shapes, host_shapes, frame, path, *, focus, cuts, presentation, tolerance=0.0):
+    options, levels, grids, size, ground_lines, voids, rooms, calibration = presentation
+    px_to_dxf, _, scale, dxf_units = drafting.make_coord_transforms(frame, calibration)
     doc = ezdxf.new('R2010')
-    doc.units = 0
+    doc.units = dxf_units
     width, height = frame[2:]
     if focus:
-        x1, y1, x2, y2 = focus
-        doc.set_modelspace_vport(y2 - y1, center=((x1 + x2) / 2, height - 1 - (y1 + y2) / 2))
+        (vx1, vy1), (vx2, vy2) = px_to_dxf((focus[0], focus[3])), px_to_dxf((focus[2], focus[1]))
+        doc.set_modelspace_vport(abs(vy2 - vy1), center=((vx1 + vx2) / 2, (vy1 + vy2) / 2))
     else:
-        doc.set_modelspace_vport(height, center=(width / 2, height / 2))
+        (vx1, vy1), (vx2, vy2) = px_to_dxf((0, height - 1)), px_to_dxf((width - 1, 0))
+        doc.set_modelspace_vport(abs(vy2 - vy1), center=((vx1 + vx2) / 2, (vy1 + vy2) / 2))
     doc.appids.new(APP_ID)
     used_kinds = {item['kind'] for item in items.values()}
     for kind, (layer, _, rgb) in LAYERS.items():
@@ -311,7 +346,10 @@ def draw(items, shapes, frame, path, *, focus, cuts, presentation):
             continue
         attrs = {'lineweight': LINEWEIGHTS[kind]} if kind in LINEWEIGHTS else {}
         doc.layers.new(layer, dxfattribs=attrs).rgb = rgb
-    active = drafting.draw_drafting(doc, cuts, *presentation, frame, rings)
+    active = drafting.draw_drafting(
+        doc, cuts, options, levels, grids, size, frame, rings,
+        ground_lines=ground_lines, voids=voids, rooms=rooms, calibration=calibration,
+    )
     if 'S-CUT-OUTLINE' in active:
         # Only hide a component layer when every object on it is represented by the cut
         # outline. Keep layers with independent detail paths or axis-only ramps visible.
@@ -328,7 +366,7 @@ def draw(items, shapes, frame, path, *, focus, cuts, presentation):
                  else list(item.get('paths', [])))
         if item['kind'] in {'door', 'window'}:
             outlines = []
-            paths.extend(opening_symbol(item))
+            paths.extend(opening_symbol(item, host_shapes.get(item.get('host')), tolerance))
         if 'axis' in item and item['kind'] not in SOLIDS:
             paths.insert(0, item['axis'])
         native_paths = [(ring, True) for ring in outlines]
@@ -339,7 +377,7 @@ def draw(items, shapes, frame, path, *, focus, cuts, presentation):
         for points, closed in native_paths:
             if len(points) < 2 or any(a == b for a, b in pairwise(points)):
                 raise ValueError(f'{name}: zero-length output segment')
-            coords = [(x, height - 1 - y) for x, y in points]
+            coords = [px_to_dxf(p) for p in points]
             attrs = {'layer': layer}
             if len(coords) == 2 and not closed:
                 entity = msp.add_line(*coords, dxfattribs=attrs)
@@ -351,6 +389,32 @@ def draw(items, shapes, frame, path, *, focus, cuts, presentation):
         raise ValueError('Section has no editable geometry')
     doc.saveas(path)
     return quality_paths, active
+
+
+def _connected_same_layer_seams(items, shapes, relations, overlaps):
+    """Count unique canonical edges shared across declared same-layer abutting joints."""
+    overlap_pairs = {(a, b) for a, b in overlaps} | {(b, a) for a, b in overlaps}
+    solid_edges = {}
+    for name, item in items.items():
+        if item['kind'] in SOLIDS:
+            solid_edges[name] = {
+                canonical_edge(a, b)
+                for ring in rings(shapes[name])
+                for a, b in pairwise([*ring, ring[0]])
+            }
+    seam_count = 0
+    seen_pairs = set()
+    for relation in relations:
+        if relation['type'] != 'connects':
+            continue
+        a, b = relation['from'], relation['to']
+        pair = (min(a, b), max(a, b))
+        if pair in seen_pairs or pair in overlap_pairs:
+            continue
+        if items[a]['kind'] == items[b]['kind'] and items[a]['kind'] in SOLIDS:
+            seen_pairs.add(pair)
+            seam_count += len(solid_edges[a] & solid_edges[b])
+    return seam_count
 
 
 def compile_section(model, frame, path):
@@ -374,7 +438,7 @@ def compile_section(model, frame, path):
             raise ValueError(f"Duplicate component ID: {item['id']}")
         items[item['id']] = item
     presentation = drafting.parse_drafting(model, frame, point)
-    _, levels, _, _ = presentation
+    _, levels, _, _, ground_lines, _, _, calibration = presentation
     doors = {name: drafting.projected_door(item, levels, frame, point) for name, item in items.items()
              if item['kind'] == 'projected_door'}
     relations = parse_relations(model.get('relationships', []), items)
@@ -384,6 +448,7 @@ def compile_section(model, frame, path):
                     if item['kind'] in OPENINGS and 'outline' in item)
     operations = apply_regularization(items, relations, barriers, settings, frame, doors)
     shapes = {name: doors[name] if name in doors else component_shape(item) for name, item in items.items()}
+    host_shapes = {name: shapes[name] for name, item in items.items() if item['kind'] == 'wall'}
     openings = apply_openings(items, shapes)
     relationships = relationship_report(items, shapes, relations, openings, settings['relationship'])
     cuts = drafting.cut_shapes(items, shapes, SOLIDS)
@@ -399,17 +464,51 @@ def compile_section(model, frame, path):
         a, b = point(focus[:2], frame), point(focus[2:], frame)
         if not a[0] < b[0] or not a[1] < b[1]:
             raise ValueError('focus must have positive area')
-    paths, presentation_layers = draw(items, shapes, frame, path, focus=focus, cuts=cuts,
-                                      presentation=presentation)
+    paths, presentation_layers = draw(
+        items, shapes, host_shapes, frame, path, focus=focus, cuts=cuts,
+        presentation=presentation, tolerance=settings['tolerance'],
+    )
     model = model | {'components': list(items.values()), 'relationships': relations,
                      'interpretation': interpretation, 'intent': 'reconstruct'}
     geometry = segment_quality(paths, settings['tolerance'])
     overlaps = same_layer_overlaps(items, shapes)
+    seams = _connected_same_layer_seams(items, shapes, relations, overlaps)
+    geometry['duplicate_edges_on_same_layer'] = max(0, geometry['duplicate_edges_on_same_layer'] - seams)
     geometry.update(invalid_closed_outlines=0, closed_outlines=sum(closed for _, _, closed in paths),
                     overlapping_solids_on_same_layer=overlaps, applied_operations=len(operations))
     geometry['status'] = 'needs_review' if any(
         (overlaps, geometry['duplicate_edges_on_same_layer'], geometry['short_segments'])
     ) else 'pass'
+    architectural_audit = drafting.audit_architectural_logic(
+        items, shapes, cuts, ground_lines, frame, max(1.0, settings['relationship']),
+    )
+    limitations = [
+        'Connections are checked only where declared. Source fidelity and full spatial continuity need visual review.',
+    ]
+    extra = {'architectural_audit': architectural_audit}
+    if calibration:
+        cal_report = {
+            'units': calibration['units'],
+            'dxf_units_code': calibration['dxf_units'],
+            'scale_per_px': calibration['scale_per_px'],
+            'origin_px': calibration['origin_px'],
+        }
+        if 'basis' in calibration:
+            cal_report['basis'] = calibration['basis']
+        if 'cross_check_scale_per_px' in calibration:
+            check = calibration['cross_check_scale_per_px']
+            cal_report['cross_check_scale_per_px'] = check
+            cal_report['scale_discrepancy_pct'] = round(
+                abs(calibration['scale_per_px'] - check) / calibration['scale_per_px'] * 100, 2)
+        extra['calibration'] = cal_report
+        extra['units'] = f"{calibration['units']} (1:1 calibrated)"
+        extra['dxf_units_code'] = calibration['dxf_units']
+        limitations.append(
+            f"1:1 {calibration['units']} coordinates calibrated at {calibration['scale_per_px']:.4f} "
+            f"{calibration['units']}/px (verify against source site dimensions)."
+        )
+    else:
+        limitations.append('Coordinates use uncalibrated raster pixels. No survey dimensions are inferred.')
     return model, {
         'component_counts': dict(sorted(Counter(item['kind'] for item in items.values()).items())),
         'relationship': relationships, 'geometry': geometry, 'regularization_px': settings,
@@ -417,10 +516,8 @@ def compile_section(model, frame, path):
         'regularization_changes': operations, 'out_of_scope': model.get('omitted', []),
         'unresolved_questions': model.get('unresolved_questions', []),
         'interpretation': interpretation,
-        'limitations': [
-            'Connections are checked only where declared. Source fidelity and full spatial continuity need visual review.',
-            'Coordinates use uncalibrated raster pixels. No survey dimensions are inferred.',
-        ],
+        'limitations': limitations,
+        **extra,
     }
 
 
@@ -429,7 +526,12 @@ def audit_section(doc, model, report):
     expected = {item['id']: LAYERS[item['kind']][0] for item in model['components']}
     ids = set()
     per_component = defaultdict(list)
-    height = model['frame'][3]
+    _, dxf_to_px, scale, expected_units = drafting.make_coord_transforms(
+        model['frame'], model.get('calibration'),
+    )
+    if doc.units != expected_units:
+        raise ValueError('Unexpected DXF units in section readback')
+    scale_tol = EPSILON * max(1.0, scale)
     presentation = set(report['presentation_layers'])
     presentation_counts = Counter()
     for entity in entities:
@@ -445,9 +547,9 @@ def audit_section(doc, model, report):
         name = data[0].value
         ids.add(name)
         if entity.dxftype() == 'LINE':
-            points_px = [(p.x, height - 1 - p.y) for p in (entity.dxf.start, entity.dxf.end)]
+            points_px = [dxf_to_px((p.x, p.y)) for p in (entity.dxf.start, entity.dxf.end)]
         elif entity.dxftype() == 'LWPOLYLINE':
-            points_px = [(x, height - 1 - y) for x, y in entity.get_points('xy')]
+            points_px = [dxf_to_px((x, y)) for x, y in entity.get_points('xy')]
             if entity.closed:
                 polygon(points_px)
                 points_px.append(points_px[0])
@@ -456,12 +558,12 @@ def audit_section(doc, model, report):
         per_component[name].append(LineString(points_px))
     for item in model['components']:
         if 'host' in item:
-            interior = polygon(item['outline']).buffer(-EPSILON)
+            interior = polygon(item['outline']).buffer(-scale_tol)
             if any(line.intersects(interior) for line in per_component[item['host']]):
                 raise ValueError(f"{item['id']}: saved wall crosses a protected opening")
         if item['kind'] == 'ramp':
             saved_axis = per_component[item['id']][int('outline' in item)]
-            if not saved_axis.equals_exact(LineString(item['axis']), EPSILON):
+            if not saved_axis.equals_exact(LineString(item['axis']), scale_tol):
                 raise ValueError(f"{item['id']}: saved ramp direction or geometry changed")
     types = Counter(entity.dxftype() for entity in entities)
     if ids != set(expected) or set(presentation_counts) != presentation:

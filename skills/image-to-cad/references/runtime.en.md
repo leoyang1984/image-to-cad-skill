@@ -92,8 +92,9 @@ If an architectural or landscape plan uses an approved simplification, add `--si
 
 Use `section --intent reconstruct --source reference.png --layout section.json --output section-v1`.
 See the [section schema](section.md) for component IDs, hosted openings, directed ramp connections,
-regularization and the readback report. The same layout supports visible edges, projected doors
-anchored to supporting slabs, and optional cut outlines, poché, level markers and grids. With already clean line art, `section --source clean.png
+regularization and the readback report. The same layout supports visible edges (`S-SEEN`), projected doors
+anchored to supporting slabs (`S-DOOR-PROJECTED`), optional `1:1` physical `calibration`, heavy cut ground (`S-GROUND`),
+dashed void markers (`S-VOID`), room labels (`S-ROOM`), cut outlines, poché, level markers, grids, and architectural logic audits. With already clean line art, `section --source clean.png
 --input-route linework --output lines-v1` extracts unclassified editable lines. Use
 `--simplified approved.png --approved` for a confirmed intermediate and optionally pin its SHA-256.
 
