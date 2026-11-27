@@ -1,0 +1,1807 @@
+{
+  "records": [
+    {
+      "case_id": "A1_apartment",
+      "category": "A_plan",
+      "mode": "building",
+      "input_route": "direct",
+      "returncode": 0,
+      "elapsed_ms": 1574.9,
+      "stderr": "",
+      "quality_report": {
+        "schema_version": "1.0",
+        "drawing_type": "building",
+        "conversion_route": "building/direct",
+        "status": "REVIEW_REQUIRED",
+        "scale_evidence": {
+          "calibrated": false,
+          "units": "uncalibrated_pixels",
+          "dxf_units_code": 0,
+          "scale_per_px": null,
+          "evidence_level": "unreadable",
+          "basis": null
+        },
+        "registration": {
+          "method": "similarity_chamfer",
+          "applied": true,
+          "scale_locked": false,
+          "params": {
+            "dx": -0.226,
+            "dy": -0.368,
+            "theta_deg": -0.018,
+            "scale": 0.99723
+          },
+          "matrix_3x3": [
+            [
+              0.9972275221138227,
+              0.0003068409314244207,
+              1.006356659087591
+            ],
+            [
+              -0.0003068409314244207,
+              0.9972275221138227,
+              0.6661656363364827
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "visual_metrics": {
+          "evaluated": true,
+          "target_extraction": {
+            "raw_source_edge_pixels": 11769,
+            "target_edge_pixels": 23162,
+            "target_retention_ratio": 1.0,
+            "retention_warning": false
+          },
+          "raw_metrics": {
+            "target_edge_pixels": 23162,
+            "cad_edge_pixels": 34319,
+            "tolerance_px": 2.5,
+            "edge_recall": 0.8924,
+            "edge_precision": 0.789,
+            "edge_f1": 0.8375,
+            "chamfer_cad_to_target_px": 1.786,
+            "chamfer_target_to_cad_px": 1.72,
+            "chamfer_bidirectional_px": 1.753,
+            "median_edge_distance_px": 1.64,
+            "p95_cad_to_target_px": 2.865,
+            "p95_target_to_cad_px": 5.73,
+            "p95_edge_distance_px": 5.73
+          },
+          "registered_metrics": {
+            "target_edge_pixels": 23162,
+            "cad_edge_pixels": 34243,
+            "tolerance_px": 2.5,
+            "edge_recall": 0.8845,
+            "edge_precision": 0.7252,
+            "edge_f1": 0.797,
+            "chamfer_cad_to_target_px": 1.768,
+            "chamfer_target_to_cad_px": 1.481,
+            "chamfer_bidirectional_px": 1.625,
+            "median_edge_distance_px": 1.432,
+            "p95_cad_to_target_px": 3.82,
+            "p95_target_to_cad_px": 5.73,
+            "p95_edge_distance_px": 5.73
+          },
+          "local_error_regions": [
+            {
+              "cell": [
+                3,
+                0
+              ],
+              "bbox_px": [
+                0,
+                480,
+                160,
+                640
+              ],
+              "target_edge_pixels": 1450,
+              "cad_edge_pixels": 1582,
+              "missing_pixels": 449,
+              "extra_pixels": 530,
+              "missing_ratio": 0.3097,
+              "extra_ratio": 0.335,
+              "local_p95_px": 6.685,
+              "score": 1012.42
+            },
+            {
+              "cell": [
+                0,
+                0
+              ],
+              "bbox_px": [
+                0,
+                0,
+                160,
+                160
+              ],
+              "target_edge_pixels": 1306,
+              "cad_edge_pixels": 1714,
+              "missing_pixels": 247,
+              "extra_pixels": 513,
+              "missing_ratio": 0.1891,
+              "extra_ratio": 0.2993,
+              "local_p95_px": 5.73,
+              "score": 788.65
+            },
+            {
+              "cell": [
+                3,
+                5
+              ],
+              "bbox_px": [
+                800,
+                480,
+                960,
+                640
+              ],
+              "target_edge_pixels": 1144,
+              "cad_edge_pixels": 1818,
+              "missing_pixels": 116,
+              "extra_pixels": 626,
+              "missing_ratio": 0.1014,
+              "extra_ratio": 0.3443,
+              "local_p95_px": 4.775,
+              "score": 765.88
+            },
+            {
+              "cell": [
+                1,
+                5
+              ],
+              "bbox_px": [
+                800,
+                160,
+                960,
+                320
+              ],
+              "target_edge_pixels": 1242,
+              "cad_edge_pixels": 2028,
+              "missing_pixels": 120,
+              "extra_pixels": 596,
+              "missing_ratio": 0.0966,
+              "extra_ratio": 0.2939,
+              "local_p95_px": 3.82,
+              "score": 735.1
+            },
+            {
+              "cell": [
+                1,
+                0
+              ],
+              "bbox_px": [
+                0,
+                160,
+                160,
+                320
+              ],
+              "target_edge_pixels": 1020,
+              "cad_edge_pixels": 1022,
+              "missing_pixels": 350,
+              "extra_pixels": 333,
+              "missing_ratio": 0.3431,
+              "extra_ratio": 0.3258,
+              "local_p95_px": 6.685,
+              "score": 716.42
+            },
+            {
+              "cell": [
+                3,
+                4
+              ],
+              "bbox_px": [
+                640,
+                480,
+                800,
+                640
+              ],
+              "target_edge_pixels": 1024,
+              "cad_edge_pixels": 1943,
+              "missing_pixels": 0,
+              "extra_pixels": 681,
+              "missing_ratio": 0.0,
+              "extra_ratio": 0.3505,
+              "local_p95_px": 3.82,
+              "score": 700.1
+            },
+            {
+              "cell": [
+                0,
+                5
+              ],
+              "bbox_px": [
+                800,
+                0,
+                960,
+                160
+              ],
+              "target_edge_pixels": 1285,
+              "cad_edge_pixels": 1692,
+              "missing_pixels": 236,
+              "extra_pixels": 414,
+              "missing_ratio": 0.1837,
+              "extra_ratio": 0.2447,
+              "local_p95_px": 4.775,
+              "score": 673.88
+            },
+            {
+              "cell": [
+                3,
+                2
+              ],
+              "bbox_px": [
+                320,
+                480,
+                480,
+                640
+              ],
+              "target_edge_pixels": 1276,
+              "cad_edge_pixels": 2241,
+              "missing_pixels": 0,
+              "extra_pixels": 626,
+              "missing_ratio": 0.0,
+              "extra_ratio": 0.2793,
+              "local_p95_px": 3.82,
+              "score": 645.1
+            }
+          ]
+        },
+        "geometry_metrics": {
+          "dxf_audit_errors": 0,
+          "dxf_audit_fixes": 0,
+          "invalid_entity_count": 0,
+          "zero_length_count": 0,
+          "duplicate_segment_count": 0,
+          "short_segment_count": 4,
+          "short_threshold": 0.5,
+          "total_segments": 836
+        },
+        "semantic_metrics": {
+          "relationship_status": "needs_review",
+          "architectural_audit_status": "not_assessed",
+          "needs_confirmation_count": 1,
+          "dangling_seen_count": 0,
+          "floating_solid_count": 0,
+          "unclassified_linework": false
+        },
+        "entity_statistics": {
+          "total_entities": 23,
+          "readback_geometric_entities": 42,
+          "entity_types": {
+            "INSERT": 13,
+            "LWPOLYLINE": 10
+          },
+          "layers": {
+            "A-DOOR": 4,
+            "A-GARAGE-DOOR": 1,
+            "A-OPENING-REVIEW": 1,
+            "A-WALL": 10,
+            "A-WINDOW": 7
+          },
+          "dimension_count": 0
+        },
+        "issues": [
+          {
+            "issue_id": "ISS-001",
+            "issue_type": "short_segments_detected",
+            "severity": "warning",
+            "affected_entity_ids": [
+              "east-split-door",
+              "east-wing-door",
+              "front-door",
+              "spine-door"
+            ],
+            "affected_region": null,
+            "evidence": {
+              "count": 4,
+              "threshold": 0.5
+            },
+            "suggested_action": "Verify whether short segments belong to valid door/window/stair details before cleaning.",
+            "repairable": false,
+            "requires_human_review": true
+          },
+          {
+            "issue_id": "ISS-002",
+            "issue_type": "openings_require_confirmation",
+            "severity": "warning",
+            "affected_entity_ids": [
+              "unclear-panel"
+            ],
+            "affected_region": [
+              640.0,
+              340.0,
+              680.0,
+              420.0
+            ],
+            "evidence": {
+              "count": 1
+            },
+            "suggested_action": "Confirm ambiguous openings with user before final engineering delivery.",
+            "repairable": false,
+            "requires_human_review": true
+          }
+        ],
+        "repair_history": [],
+        "unresolved_items": [
+          {
+            "kind": "needs_confirmation",
+            "item": {
+              "id": "unclear-panel",
+              "wall": "east-split",
+              "offset": 60,
+              "length": 40,
+              "kind": "unresolved",
+              "certainty": "needs_confirmation",
+              "panel": [
+                [
+                  660,
+                  360
+                ],
+                [
+                  660,
+                  400
+                ]
+              ]
+            }
+          }
+        ],
+        "artifacts": {
+          "dxf": "/tmp/tmpoo38_stk/tmp18m8e8td/deliverables/redrawn.dxf",
+          "comparison": {
+            "side_by_side_png": "/tmp/tmpoo38_stk/tmp18m8e8td/repair/best_comparison/comparison-side-by-side.png",
+            "overlay_png": "/tmp/tmpoo38_stk/tmp18m8e8td/repair/best_comparison/comparison-overlay.png",
+            "diff_png": "/tmp/tmpoo38_stk/tmp18m8e8td/repair/best_comparison/comparison-diff.png",
+            "heatmap_png": "/tmp/tmpoo38_stk/tmp18m8e8td/repair/best_comparison/comparison-heatmap.png",
+            "issue_crop_1_png": "/tmp/tmpoo38_stk/tmp18m8e8td/repair/best_comparison/crop-issue-1.png",
+            "issue_crop_2_png": "/tmp/tmpoo38_stk/tmp18m8e8td/repair/best_comparison/crop-issue-2.png",
+            "issue_crop_3_png": "/tmp/tmpoo38_stk/tmp18m8e8td/repair/best_comparison/crop-issue-3.png"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "B1_section_semantic",
+      "category": "B_section",
+      "mode": "section",
+      "input_route": "direct",
+      "returncode": 0,
+      "elapsed_ms": 1168.02,
+      "stderr": "",
+      "quality_report": {
+        "schema_version": "1.0",
+        "drawing_type": "section",
+        "conversion_route": "section/direct",
+        "status": "PASS",
+        "scale_evidence": {
+          "calibrated": true,
+          "units": "mm",
+          "dxf_units_code": 4,
+          "scale_per_px": 25.0,
+          "evidence_level": "scaled",
+          "basis": "fixture 25mm/px"
+        },
+        "registration": {
+          "method": "identity",
+          "applied": false,
+          "scale_locked": true,
+          "params": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "theta_deg": 0.0,
+            "scale": 1.0
+          },
+          "matrix_3x3": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "visual_metrics": {
+          "evaluated": true,
+          "target_extraction": {
+            "raw_source_edge_pixels": 6537,
+            "target_edge_pixels": 18192,
+            "target_retention_ratio": 1.0,
+            "retention_warning": false
+          },
+          "raw_metrics": {
+            "target_edge_pixels": 18192,
+            "cad_edge_pixels": 18161,
+            "tolerance_px": 2.5,
+            "edge_recall": 1.0,
+            "edge_precision": 0.9747,
+            "edge_f1": 0.9872,
+            "chamfer_cad_to_target_px": 0.961,
+            "chamfer_target_to_cad_px": 0.846,
+            "chamfer_bidirectional_px": 0.903,
+            "median_edge_distance_px": 0.955,
+            "p95_cad_to_target_px": 1.91,
+            "p95_target_to_cad_px": 1.91,
+            "p95_edge_distance_px": 1.91,
+            "physical_units": "mm",
+            "scale_per_px": 25.0,
+            "chamfer_bidirectional_units": 22.587,
+            "p95_edge_distance_units": 47.75
+          },
+          "registered_metrics": {
+            "target_edge_pixels": 18192,
+            "cad_edge_pixels": 18161,
+            "tolerance_px": 2.5,
+            "edge_recall": 1.0,
+            "edge_precision": 0.9747,
+            "edge_f1": 0.9872,
+            "chamfer_cad_to_target_px": 0.961,
+            "chamfer_target_to_cad_px": 0.846,
+            "chamfer_bidirectional_px": 0.903,
+            "median_edge_distance_px": 0.955,
+            "p95_cad_to_target_px": 1.91,
+            "p95_target_to_cad_px": 1.91,
+            "p95_edge_distance_px": 1.91,
+            "physical_units": "mm",
+            "scale_per_px": 25.0,
+            "chamfer_bidirectional_units": 22.587,
+            "p95_edge_distance_units": 47.75
+          },
+          "local_error_regions": [
+            {
+              "cell": [
+                1,
+                0
+              ],
+              "bbox_px": [
+                0,
+                105,
+                107,
+                210
+              ],
+              "target_edge_pixels": 1035,
+              "cad_edge_pixels": 1218,
+              "missing_pixels": 0,
+              "extra_pixels": 459,
+              "missing_ratio": 0.0,
+              "extra_ratio": 0.3768,
+              "local_p95_px": 9.55,
+              "score": 506.75
+            }
+          ]
+        },
+        "geometry_metrics": {
+          "dxf_audit_errors": 0,
+          "dxf_audit_fixes": 0,
+          "invalid_entity_count": 0,
+          "zero_length_count": 0,
+          "duplicate_segment_count": 0,
+          "short_segment_count": 0,
+          "short_threshold": 0.5,
+          "total_segments": 72
+        },
+        "semantic_metrics": {
+          "relationship_status": "pass",
+          "architectural_audit_status": "pass",
+          "needs_confirmation_count": 0,
+          "dangling_seen_count": 0,
+          "floating_solid_count": 0,
+          "unclassified_linework": false
+        },
+        "entity_statistics": {
+          "total_entities": 18,
+          "readback_geometric_entities": 18,
+          "entity_types": {
+            "LINE": 7,
+            "LWPOLYLINE": 11
+          },
+          "layers": {
+            "S-COLUMN": 1,
+            "S-CUT-OUTLINE": 2,
+            "S-GROUND": 1,
+            "S-SEEN": 1,
+            "S-SLAB": 3,
+            "S-STAIR": 1,
+            "S-WALL": 3,
+            "S-WINDOW": 6
+          },
+          "dimension_count": 0
+        },
+        "issues": [],
+        "repair_history": [],
+        "unresolved_items": [],
+        "artifacts": {
+          "dxf": "/tmp/tmpoo38_stk/tmp65ai63l1/deliverables/redrawn.dxf",
+          "comparison": {
+            "side_by_side_png": "/tmp/tmpoo38_stk/tmp65ai63l1/repair/best_comparison/comparison-side-by-side.png",
+            "overlay_png": "/tmp/tmpoo38_stk/tmp65ai63l1/repair/best_comparison/comparison-overlay.png",
+            "diff_png": "/tmp/tmpoo38_stk/tmp65ai63l1/repair/best_comparison/comparison-diff.png",
+            "heatmap_png": "/tmp/tmpoo38_stk/tmp65ai63l1/repair/best_comparison/comparison-heatmap.png",
+            "issue_crop_1_png": "/tmp/tmpoo38_stk/tmp65ai63l1/repair/best_comparison/crop-issue-1.png"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "C1_garden",
+      "category": "C_landscape",
+      "mode": "landscape",
+      "input_route": "direct",
+      "returncode": 0,
+      "elapsed_ms": 1242.67,
+      "stderr": "",
+      "quality_report": {
+        "schema_version": "1.0",
+        "drawing_type": "landscape",
+        "conversion_route": "landscape/direct",
+        "status": "PASS",
+        "scale_evidence": {
+          "calibrated": false,
+          "units": "uncalibrated_pixels",
+          "dxf_units_code": 0,
+          "scale_per_px": null,
+          "evidence_level": "unreadable",
+          "basis": null
+        },
+        "registration": {
+          "method": "identity",
+          "applied": false,
+          "scale_locked": false,
+          "params": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "theta_deg": 0.0,
+            "scale": 1.0
+          },
+          "matrix_3x3": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "visual_metrics": {
+          "evaluated": true,
+          "target_extraction": {
+            "raw_source_edge_pixels": 7567,
+            "target_edge_pixels": 25157,
+            "target_retention_ratio": 1.0,
+            "retention_warning": false
+          },
+          "raw_metrics": {
+            "target_edge_pixels": 25157,
+            "cad_edge_pixels": 27895,
+            "tolerance_px": 2.5,
+            "edge_recall": 0.9999,
+            "edge_precision": 0.9847,
+            "edge_f1": 0.9923,
+            "chamfer_cad_to_target_px": 0.904,
+            "chamfer_target_to_cad_px": 0.775,
+            "chamfer_bidirectional_px": 0.84,
+            "median_edge_distance_px": 0.955,
+            "p95_cad_to_target_px": 1.91,
+            "p95_target_to_cad_px": 1.91,
+            "p95_edge_distance_px": 1.91
+          },
+          "registered_metrics": {
+            "target_edge_pixels": 25157,
+            "cad_edge_pixels": 27895,
+            "tolerance_px": 2.5,
+            "edge_recall": 0.9999,
+            "edge_precision": 0.9847,
+            "edge_f1": 0.9923,
+            "chamfer_cad_to_target_px": 0.904,
+            "chamfer_target_to_cad_px": 0.775,
+            "chamfer_bidirectional_px": 0.84,
+            "median_edge_distance_px": 0.955,
+            "p95_cad_to_target_px": 1.91,
+            "p95_target_to_cad_px": 1.91,
+            "p95_edge_distance_px": 1.91
+          },
+          "local_error_regions": [
+            {
+              "cell": [
+                3,
+                4
+              ],
+              "bbox_px": [
+                640,
+                480,
+                800,
+                640
+              ],
+              "target_edge_pixels": 1286,
+              "cad_edge_pixels": 1460,
+              "missing_pixels": 0,
+              "extra_pixels": 108,
+              "missing_ratio": 0.0,
+              "extra_ratio": 0.074,
+              "local_p95_px": 2.865,
+              "score": 122.33
+            },
+            {
+              "cell": [
+                1,
+                1
+              ],
+              "bbox_px": [
+                160,
+                160,
+                320,
+                320
+              ],
+              "target_edge_pixels": 665,
+              "cad_edge_pixels": 846,
+              "missing_pixels": 0,
+              "extra_pixels": 67,
+              "missing_ratio": 0.0,
+              "extra_ratio": 0.0792,
+              "local_p95_px": 2.865,
+              "score": 81.33
+            },
+            {
+              "cell": [
+                2,
+                2
+              ],
+              "bbox_px": [
+                320,
+                320,
+                480,
+                480
+              ],
+              "target_edge_pixels": 1395,
+              "cad_edge_pixels": 1729,
+              "missing_pixels": 0,
+              "extra_pixels": 43,
+              "missing_ratio": 0.0,
+              "extra_ratio": 0.0249,
+              "local_p95_px": 2.324,
+              "score": 54.62
+            },
+            {
+              "cell": [
+                2,
+                3
+              ],
+              "bbox_px": [
+                480,
+                320,
+                640,
+                480
+              ],
+              "target_edge_pixels": 1169,
+              "cad_edge_pixels": 1433,
+              "missing_pixels": 0,
+              "extra_pixels": 37,
+              "missing_ratio": 0.0,
+              "extra_ratio": 0.0258,
+              "local_p95_px": 2.324,
+              "score": 48.62
+            },
+            {
+              "cell": [
+                3,
+                2
+              ],
+              "bbox_px": [
+                320,
+                480,
+                480,
+                640
+              ],
+              "target_edge_pixels": 1169,
+              "cad_edge_pixels": 1263,
+              "missing_pixels": 0,
+              "extra_pixels": 33,
+              "missing_ratio": 0.0,
+              "extra_ratio": 0.0261,
+              "local_p95_px": 1.91,
+              "score": 42.55
+            },
+            {
+              "cell": [
+                1,
+                2
+              ],
+              "bbox_px": [
+                320,
+                160,
+                480,
+                320
+              ],
+              "target_edge_pixels": 1175,
+              "cad_edge_pixels": 1346,
+              "missing_pixels": 2,
+              "extra_pixels": 23,
+              "missing_ratio": 0.0017,
+              "extra_ratio": 0.0171,
+              "local_p95_px": 1.91,
+              "score": 34.55
+            },
+            {
+              "cell": [
+                2,
+                1
+              ],
+              "bbox_px": [
+                160,
+                320,
+                320,
+                480
+              ],
+              "target_edge_pixels": 827,
+              "cad_edge_pixels": 929,
+              "missing_pixels": 0,
+              "extra_pixels": 23,
+              "missing_ratio": 0.0,
+              "extra_ratio": 0.0248,
+              "local_p95_px": 1.91,
+              "score": 32.55
+            },
+            {
+              "cell": [
+                3,
+                3
+              ],
+              "bbox_px": [
+                480,
+                480,
+                640,
+                640
+              ],
+              "target_edge_pixels": 1280,
+              "cad_edge_pixels": 1415,
+              "missing_pixels": 0,
+              "extra_pixels": 21,
+              "missing_ratio": 0.0,
+              "extra_ratio": 0.0148,
+              "local_p95_px": 1.91,
+              "score": 30.55
+            }
+          ]
+        },
+        "geometry_metrics": {
+          "dxf_audit_errors": 0,
+          "dxf_audit_fixes": 0,
+          "invalid_entity_count": 0,
+          "zero_length_count": 0,
+          "duplicate_segment_count": 0,
+          "short_segment_count": 0,
+          "short_threshold": 0.5,
+          "total_segments": 257
+        },
+        "semantic_metrics": {
+          "relationship_status": "not_assessed",
+          "architectural_audit_status": "not_assessed",
+          "needs_confirmation_count": 0,
+          "dangling_seen_count": 0,
+          "floating_solid_count": 0,
+          "unclassified_linework": false
+        },
+        "entity_statistics": {
+          "total_entities": 8,
+          "readback_geometric_entities": 8,
+          "entity_types": {
+            "LWPOLYLINE": 2,
+            "SPLINE": 6
+          },
+          "layers": {
+            "L-AUX": 2,
+            "L-FORM": 1,
+            "L-PAVILION": 1,
+            "L-SITE-EDGE": 1,
+            "L-WALK": 2,
+            "L-ZONE": 1
+          },
+          "dimension_count": 0
+        },
+        "issues": [],
+        "repair_history": [],
+        "unresolved_items": [],
+        "artifacts": {
+          "dxf": "/tmp/tmpoo38_stk/tmpoo4gh0n7/deliverables/redrawn.dxf",
+          "comparison": {
+            "side_by_side_png": "/tmp/tmpoo38_stk/tmpoo4gh0n7/repair/best_comparison/comparison-side-by-side.png",
+            "overlay_png": "/tmp/tmpoo38_stk/tmpoo4gh0n7/repair/best_comparison/comparison-overlay.png",
+            "diff_png": "/tmp/tmpoo38_stk/tmpoo4gh0n7/repair/best_comparison/comparison-diff.png",
+            "heatmap_png": "/tmp/tmpoo38_stk/tmpoo4gh0n7/repair/best_comparison/comparison-heatmap.png",
+            "issue_crop_1_png": "/tmp/tmpoo38_stk/tmpoo4gh0n7/repair/best_comparison/crop-issue-1.png",
+            "issue_crop_2_png": "/tmp/tmpoo38_stk/tmpoo4gh0n7/repair/best_comparison/crop-issue-2.png",
+            "issue_crop_3_png": "/tmp/tmpoo38_stk/tmpoo4gh0n7/repair/best_comparison/crop-issue-3.png"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "D1_pen_lines",
+      "category": "D_linework",
+      "mode": "pen",
+      "input_route": "direct",
+      "returncode": 0,
+      "elapsed_ms": 1045.45,
+      "stderr": "",
+      "quality_report": {
+        "schema_version": "1.0",
+        "drawing_type": "pen",
+        "conversion_route": "pen/direct",
+        "status": "PASS",
+        "scale_evidence": {
+          "calibrated": false,
+          "units": "uncalibrated_pixels",
+          "dxf_units_code": 0,
+          "scale_per_px": null,
+          "evidence_level": "unreadable",
+          "basis": null
+        },
+        "registration": {
+          "method": "identity",
+          "applied": false,
+          "scale_locked": false,
+          "params": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "theta_deg": 0.0,
+            "scale": 1.0
+          },
+          "matrix_3x3": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "visual_metrics": {
+          "evaluated": true,
+          "target_extraction": {
+            "raw_source_edge_pixels": 2553,
+            "target_edge_pixels": 8225,
+            "target_retention_ratio": 1.0,
+            "retention_warning": false
+          },
+          "raw_metrics": {
+            "target_edge_pixels": 8225,
+            "cad_edge_pixels": 8884,
+            "tolerance_px": 2.5,
+            "edge_recall": 0.9966,
+            "edge_precision": 0.995,
+            "edge_f1": 0.9958,
+            "chamfer_cad_to_target_px": 0.963,
+            "chamfer_target_to_cad_px": 0.887,
+            "chamfer_bidirectional_px": 0.925,
+            "median_edge_distance_px": 0.955,
+            "p95_cad_to_target_px": 1.91,
+            "p95_target_to_cad_px": 1.91,
+            "p95_edge_distance_px": 1.91
+          },
+          "registered_metrics": {
+            "target_edge_pixels": 8225,
+            "cad_edge_pixels": 8884,
+            "tolerance_px": 2.5,
+            "edge_recall": 0.9966,
+            "edge_precision": 0.995,
+            "edge_f1": 0.9958,
+            "chamfer_cad_to_target_px": 0.963,
+            "chamfer_target_to_cad_px": 0.887,
+            "chamfer_bidirectional_px": 0.925,
+            "median_edge_distance_px": 0.955,
+            "p95_cad_to_target_px": 1.91,
+            "p95_target_to_cad_px": 1.91,
+            "p95_edge_distance_px": 1.91
+          },
+          "local_error_regions": [
+            {
+              "cell": [
+                1,
+                1
+              ],
+              "bbox_px": [
+                80,
+                80,
+                160,
+                160
+              ],
+              "target_edge_pixels": 939,
+              "cad_edge_pixels": 1040,
+              "missing_pixels": 8,
+              "extra_pixels": 8,
+              "missing_ratio": 0.0085,
+              "extra_ratio": 0.0077,
+              "local_p95_px": 1.91,
+              "score": 25.55
+            },
+            {
+              "cell": [
+                1,
+                2
+              ],
+              "bbox_px": [
+                160,
+                80,
+                240,
+                160
+              ],
+              "target_edge_pixels": 358,
+              "cad_edge_pixels": 404,
+              "missing_pixels": 0,
+              "extra_pixels": 14,
+              "missing_ratio": 0.0,
+              "extra_ratio": 0.0347,
+              "local_p95_px": 1.91,
+              "score": 23.55
+            },
+            {
+              "cell": [
+                1,
+                4
+              ],
+              "bbox_px": [
+                320,
+                80,
+                400,
+                160
+              ],
+              "target_edge_pixels": 902,
+              "cad_edge_pixels": 1048,
+              "missing_pixels": 6,
+              "extra_pixels": 7,
+              "missing_ratio": 0.0067,
+              "extra_ratio": 0.0067,
+              "local_p95_px": 1.91,
+              "score": 22.55
+            },
+            {
+              "cell": [
+                1,
+                3
+              ],
+              "bbox_px": [
+                240,
+                80,
+                320,
+                160
+              ],
+              "target_edge_pixels": 350,
+              "cad_edge_pixels": 397,
+              "missing_pixels": 0,
+              "extra_pixels": 12,
+              "missing_ratio": 0.0,
+              "extra_ratio": 0.0302,
+              "local_p95_px": 1.91,
+              "score": 21.55
+            },
+            {
+              "cell": [
+                1,
+                5
+              ],
+              "bbox_px": [
+                400,
+                80,
+                480,
+                160
+              ],
+              "target_edge_pixels": 203,
+              "cad_edge_pixels": 204,
+              "missing_pixels": 8,
+              "extra_pixels": 0,
+              "missing_ratio": 0.0394,
+              "extra_ratio": 0.0,
+              "local_p95_px": 2.324,
+              "score": 19.62
+            },
+            {
+              "cell": [
+                1,
+                0
+              ],
+              "bbox_px": [
+                0,
+                80,
+                80,
+                160
+              ],
+              "target_edge_pixels": 152,
+              "cad_edge_pixels": 201,
+              "missing_pixels": 6,
+              "extra_pixels": 0,
+              "missing_ratio": 0.0395,
+              "extra_ratio": 0.0,
+              "local_p95_px": 2.324,
+              "score": 17.62
+            },
+            {
+              "cell": [
+                2,
+                2
+              ],
+              "bbox_px": [
+                160,
+                160,
+                240,
+                240
+              ],
+              "target_edge_pixels": 651,
+              "cad_edge_pixels": 688,
+              "missing_pixels": 0,
+              "extra_pixels": 2,
+              "missing_ratio": 0.0,
+              "extra_ratio": 0.0029,
+              "local_p95_px": 1.91,
+              "score": 11.55
+            },
+            {
+              "cell": [
+                2,
+                3
+              ],
+              "bbox_px": [
+                240,
+                160,
+                320,
+                240
+              ],
+              "target_edge_pixels": 648,
+              "cad_edge_pixels": 688,
+              "missing_pixels": 0,
+              "extra_pixels": 1,
+              "missing_ratio": 0.0,
+              "extra_ratio": 0.0015,
+              "local_p95_px": 1.91,
+              "score": 10.55
+            }
+          ]
+        },
+        "geometry_metrics": {
+          "dxf_audit_errors": 0,
+          "dxf_audit_fixes": 0,
+          "invalid_entity_count": 0,
+          "zero_length_count": 0,
+          "duplicate_segment_count": 0,
+          "short_segment_count": 0,
+          "short_threshold": 0.5,
+          "total_segments": 50
+        },
+        "semantic_metrics": {
+          "relationship_status": "not_assessed",
+          "architectural_audit_status": "not_assessed",
+          "needs_confirmation_count": 0,
+          "dangling_seen_count": 0,
+          "floating_solid_count": 0,
+          "unclassified_linework": false
+        },
+        "entity_statistics": {
+          "total_entities": 7,
+          "readback_geometric_entities": 7,
+          "entity_types": {
+            "LINE": 1,
+            "LWPOLYLINE": 4,
+            "SPLINE": 2
+          },
+          "layers": {
+            "P-CONTEXT": 1,
+            "P-ENTRANCE": 1,
+            "P-FRAME": 1,
+            "P-OUTLINE": 2,
+            "P-PANEL": 2
+          },
+          "dimension_count": 0
+        },
+        "issues": [],
+        "repair_history": [],
+        "unresolved_items": [],
+        "artifacts": {
+          "dxf": "/tmp/tmpoo38_stk/tmp3asv8fh4/deliverables/redrawn.dxf",
+          "comparison": {
+            "side_by_side_png": "/tmp/tmpoo38_stk/tmp3asv8fh4/repair/best_comparison/comparison-side-by-side.png",
+            "overlay_png": "/tmp/tmpoo38_stk/tmp3asv8fh4/repair/best_comparison/comparison-overlay.png",
+            "diff_png": "/tmp/tmpoo38_stk/tmp3asv8fh4/repair/best_comparison/comparison-diff.png",
+            "heatmap_png": "/tmp/tmpoo38_stk/tmp3asv8fh4/repair/best_comparison/comparison-heatmap.png",
+            "issue_crop_1_png": "/tmp/tmpoo38_stk/tmp3asv8fh4/repair/best_comparison/crop-issue-1.png",
+            "issue_crop_2_png": "/tmp/tmpoo38_stk/tmp3asv8fh4/repair/best_comparison/crop-issue-2.png",
+            "issue_crop_3_png": "/tmp/tmpoo38_stk/tmp3asv8fh4/repair/best_comparison/crop-issue-3.png"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "D2_tilted_linework",
+      "category": "D_linework",
+      "mode": "section",
+      "input_route": "linework",
+      "returncode": 0,
+      "elapsed_ms": 1127.18,
+      "stderr": "",
+      "quality_report": {
+        "schema_version": "1.0",
+        "drawing_type": "section",
+        "conversion_route": "section/linework",
+        "status": "REVIEW_REQUIRED",
+        "scale_evidence": {
+          "calibrated": false,
+          "units": "uncalibrated_pixels",
+          "dxf_units_code": 0,
+          "scale_per_px": null,
+          "evidence_level": "unreadable",
+          "basis": null
+        },
+        "registration": {
+          "method": "identity",
+          "applied": false,
+          "scale_locked": false,
+          "params": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "theta_deg": 0.0,
+            "scale": 1.0
+          },
+          "matrix_3x3": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "visual_metrics": {
+          "evaluated": true,
+          "target_extraction": {
+            "raw_source_edge_pixels": 2873,
+            "target_edge_pixels": 5773,
+            "target_retention_ratio": 1.0,
+            "retention_warning": false
+          },
+          "raw_metrics": {
+            "target_edge_pixels": 5773,
+            "cad_edge_pixels": 5840,
+            "tolerance_px": 2.5,
+            "edge_recall": 1.0,
+            "edge_precision": 1.0,
+            "edge_f1": 1.0,
+            "chamfer_cad_to_target_px": 0.954,
+            "chamfer_target_to_cad_px": 0.94,
+            "chamfer_bidirectional_px": 0.947,
+            "median_edge_distance_px": 0.955,
+            "p95_cad_to_target_px": 1.91,
+            "p95_target_to_cad_px": 1.91,
+            "p95_edge_distance_px": 1.91
+          },
+          "registered_metrics": {
+            "target_edge_pixels": 5773,
+            "cad_edge_pixels": 5840,
+            "tolerance_px": 2.5,
+            "edge_recall": 1.0,
+            "edge_precision": 1.0,
+            "edge_f1": 1.0,
+            "chamfer_cad_to_target_px": 0.954,
+            "chamfer_target_to_cad_px": 0.94,
+            "chamfer_bidirectional_px": 0.947,
+            "median_edge_distance_px": 0.955,
+            "p95_cad_to_target_px": 1.91,
+            "p95_target_to_cad_px": 1.91,
+            "p95_edge_distance_px": 1.91
+          },
+          "local_error_regions": []
+        },
+        "geometry_metrics": {
+          "dxf_audit_errors": 0,
+          "dxf_audit_fixes": 0,
+          "invalid_entity_count": 0,
+          "zero_length_count": 0,
+          "duplicate_segment_count": 0,
+          "short_segment_count": 0,
+          "short_threshold": 0.5,
+          "total_segments": 76
+        },
+        "semantic_metrics": {
+          "relationship_status": "not_assessed",
+          "architectural_audit_status": "pass",
+          "needs_confirmation_count": 0,
+          "dangling_seen_count": 0,
+          "floating_solid_count": 0,
+          "unclassified_linework": true
+        },
+        "entity_statistics": {
+          "total_entities": 6,
+          "readback_geometric_entities": 6,
+          "entity_types": {
+            "LWPOLYLINE": 6
+          },
+          "layers": {
+            "S-LINEWORK": 6
+          },
+          "dimension_count": 0
+        },
+        "issues": [
+          {
+            "issue_id": "ISS-001",
+            "issue_type": "unclassified_linework",
+            "severity": "warning",
+            "affected_entity_ids": [],
+            "affected_region": null,
+            "evidence": {
+              "layer": "S-LINEWORK"
+            },
+            "suggested_action": "Classify extracted S-LINEWORK paths into architectural component layers.",
+            "repairable": false,
+            "requires_human_review": true
+          }
+        ],
+        "repair_history": [],
+        "unresolved_items": [
+          {
+            "kind": "unclassified_linework",
+            "layer": "S-LINEWORK"
+          }
+        ],
+        "artifacts": {
+          "dxf": "/tmp/tmpoo38_stk/tmpa68wne0v/deliverables/redrawn.dxf",
+          "comparison": {
+            "side_by_side_png": "/tmp/tmpoo38_stk/tmpa68wne0v/repair/best_comparison/comparison-side-by-side.png",
+            "overlay_png": "/tmp/tmpoo38_stk/tmpa68wne0v/repair/best_comparison/comparison-overlay.png",
+            "diff_png": "/tmp/tmpoo38_stk/tmpa68wne0v/repair/best_comparison/comparison-diff.png",
+            "heatmap_png": "/tmp/tmpoo38_stk/tmpa68wne0v/repair/best_comparison/comparison-heatmap.png"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "E1_colored_plan",
+      "category": "E_interference",
+      "mode": "building",
+      "input_route": "direct",
+      "returncode": 0,
+      "elapsed_ms": 1542.57,
+      "stderr": "",
+      "quality_report": {
+        "schema_version": "1.0",
+        "drawing_type": "building",
+        "conversion_route": "building/direct",
+        "status": "REVIEW_REQUIRED",
+        "scale_evidence": {
+          "calibrated": false,
+          "units": "uncalibrated_pixels",
+          "dxf_units_code": 0,
+          "scale_per_px": null,
+          "evidence_level": "unreadable",
+          "basis": null
+        },
+        "registration": {
+          "method": "identity",
+          "applied": false,
+          "scale_locked": false,
+          "params": {
+            "dx": -0.583,
+            "dy": -0.693,
+            "theta_deg": 0.058,
+            "scale": 0.99864
+          },
+          "matrix_3x3": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "visual_metrics": {
+          "evaluated": true,
+          "target_extraction": {
+            "raw_source_edge_pixels": 13307,
+            "target_edge_pixels": 26940,
+            "target_retention_ratio": 1.0,
+            "retention_warning": false
+          },
+          "raw_metrics": {
+            "target_edge_pixels": 26940,
+            "cad_edge_pixels": 34319,
+            "tolerance_px": 2.5,
+            "edge_recall": 0.7673,
+            "edge_precision": 0.789,
+            "edge_f1": 0.778,
+            "chamfer_cad_to_target_px": 1.786,
+            "chamfer_target_to_cad_px": 15.02,
+            "chamfer_bidirectional_px": 8.403,
+            "median_edge_distance_px": 1.91,
+            "p95_cad_to_target_px": 2.865,
+            "p95_target_to_cad_px": 104.095,
+            "p95_edge_distance_px": 104.095
+          },
+          "registered_metrics": {
+            "target_edge_pixels": 26940,
+            "cad_edge_pixels": 34319,
+            "tolerance_px": 2.5,
+            "edge_recall": 0.7673,
+            "edge_precision": 0.789,
+            "edge_f1": 0.778,
+            "chamfer_cad_to_target_px": 1.786,
+            "chamfer_target_to_cad_px": 15.02,
+            "chamfer_bidirectional_px": 8.403,
+            "median_edge_distance_px": 1.91,
+            "p95_cad_to_target_px": 2.865,
+            "p95_target_to_cad_px": 104.095,
+            "p95_edge_distance_px": 104.095
+          },
+          "local_error_regions": [
+            {
+              "cell": [
+                1,
+                1
+              ],
+              "bbox_px": [
+                160,
+                160,
+                320,
+                320
+              ],
+              "target_edge_pixels": 1196,
+              "cad_edge_pixels": 0,
+              "missing_pixels": 1196,
+              "extra_pixels": 0,
+              "missing_ratio": 1.0,
+              "extra_ratio": 0.0,
+              "local_p95_px": 147.07,
+              "score": 1931.35
+            },
+            {
+              "cell": [
+                0,
+                3
+              ],
+              "bbox_px": [
+                480,
+                0,
+                640,
+                160
+              ],
+              "target_edge_pixels": 1729,
+              "cad_edge_pixels": 1022,
+              "missing_pixels": 989,
+              "extra_pixels": 175,
+              "missing_ratio": 0.572,
+              "extra_ratio": 0.1712,
+              "local_p95_px": 103.14,
+              "score": 1679.7
+            },
+            {
+              "cell": [
+                1,
+                0
+              ],
+              "bbox_px": [
+                0,
+                160,
+                160,
+                320
+              ],
+              "target_edge_pixels": 1448,
+              "cad_edge_pixels": 1022,
+              "missing_pixels": 708,
+              "extra_pixels": 173,
+              "missing_ratio": 0.489,
+              "extra_ratio": 0.1693,
+              "local_p95_px": 98.365,
+              "score": 1372.82
+            },
+            {
+              "cell": [
+                0,
+                1
+              ],
+              "bbox_px": [
+                160,
+                0,
+                320,
+                160
+              ],
+              "target_edge_pixels": 1396,
+              "cad_edge_pixels": 1102,
+              "missing_pixels": 676,
+              "extra_pixels": 215,
+              "missing_ratio": 0.4842,
+              "extra_ratio": 0.1951,
+              "local_p95_px": 86.905,
+              "score": 1325.53
+            },
+            {
+              "cell": [
+                0,
+                0
+              ],
+              "bbox_px": [
+                0,
+                0,
+                160,
+                160
+              ],
+              "target_edge_pixels": 1682,
+              "cad_edge_pixels": 1724,
+              "missing_pixels": 608,
+              "extra_pixels": 352,
+              "missing_ratio": 0.3615,
+              "extra_ratio": 0.2042,
+              "local_p95_px": 62.075,
+              "score": 1270.37
+            },
+            {
+              "cell": [
+                2,
+                2
+              ],
+              "bbox_px": [
+                320,
+                320,
+                480,
+                480
+              ],
+              "target_edge_pixels": 1018,
+              "cad_edge_pixels": 1668,
+              "missing_pixels": 188,
+              "extra_pixels": 427,
+              "missing_ratio": 0.1847,
+              "extra_ratio": 0.256,
+              "local_p95_px": 81.175,
+              "score": 1020.87
+            },
+            {
+              "cell": [
+                2,
+                3
+              ],
+              "bbox_px": [
+                480,
+                320,
+                640,
+                480
+              ],
+              "target_edge_pixels": 391,
+              "cad_edge_pixels": 63,
+              "missing_pixels": 333,
+              "extra_pixels": 0,
+              "missing_ratio": 0.8517,
+              "extra_ratio": 0.0,
+              "local_p95_px": 110.78,
+              "score": 886.9
+            },
+            {
+              "cell": [
+                1,
+                3
+              ],
+              "bbox_px": [
+                480,
+                160,
+                640,
+                320
+              ],
+              "target_edge_pixels": 900,
+              "cad_edge_pixels": 1413,
+              "missing_pixels": 72,
+              "extra_pixels": 309,
+              "missing_ratio": 0.08,
+              "extra_ratio": 0.2187,
+              "local_p95_px": 96.202,
+              "score": 862.01
+            }
+          ]
+        },
+        "geometry_metrics": {
+          "dxf_audit_errors": 0,
+          "dxf_audit_fixes": 0,
+          "invalid_entity_count": 0,
+          "zero_length_count": 0,
+          "duplicate_segment_count": 0,
+          "short_segment_count": 4,
+          "short_threshold": 0.5,
+          "total_segments": 836
+        },
+        "semantic_metrics": {
+          "relationship_status": "needs_review",
+          "architectural_audit_status": "not_assessed",
+          "needs_confirmation_count": 1,
+          "dangling_seen_count": 0,
+          "floating_solid_count": 0,
+          "unclassified_linework": false
+        },
+        "entity_statistics": {
+          "total_entities": 23,
+          "readback_geometric_entities": 42,
+          "entity_types": {
+            "INSERT": 13,
+            "LWPOLYLINE": 10
+          },
+          "layers": {
+            "A-DOOR": 4,
+            "A-GARAGE-DOOR": 1,
+            "A-OPENING-REVIEW": 1,
+            "A-WALL": 10,
+            "A-WINDOW": 7
+          },
+          "dimension_count": 0
+        },
+        "issues": [
+          {
+            "issue_id": "ISS-001",
+            "issue_type": "short_segments_detected",
+            "severity": "warning",
+            "affected_entity_ids": [
+              "east-split-door",
+              "east-wing-door",
+              "front-door",
+              "spine-door"
+            ],
+            "affected_region": null,
+            "evidence": {
+              "count": 4,
+              "threshold": 0.5
+            },
+            "suggested_action": "Verify whether short segments belong to valid door/window/stair details before cleaning.",
+            "repairable": false,
+            "requires_human_review": true
+          },
+          {
+            "issue_id": "ISS-002",
+            "issue_type": "openings_require_confirmation",
+            "severity": "warning",
+            "affected_entity_ids": [
+              "unclear-panel"
+            ],
+            "affected_region": [
+              640.0,
+              340.0,
+              680.0,
+              420.0
+            ],
+            "evidence": {
+              "count": 1
+            },
+            "suggested_action": "Confirm ambiguous openings with user before final engineering delivery.",
+            "repairable": false,
+            "requires_human_review": true
+          }
+        ],
+        "repair_history": [],
+        "unresolved_items": [
+          {
+            "kind": "needs_confirmation",
+            "item": {
+              "id": "unclear-panel",
+              "wall": "east-split",
+              "offset": 60,
+              "length": 40,
+              "kind": "unresolved",
+              "certainty": "needs_confirmation",
+              "panel": [
+                [
+                  660,
+                  360
+                ],
+                [
+                  660,
+                  400
+                ]
+              ]
+            }
+          }
+        ],
+        "artifacts": {
+          "dxf": "/tmp/tmpoo38_stk/tmp5pr97eyx/deliverables/redrawn.dxf",
+          "comparison": {
+            "side_by_side_png": "/tmp/tmpoo38_stk/tmp5pr97eyx/repair/best_comparison/comparison-side-by-side.png",
+            "overlay_png": "/tmp/tmpoo38_stk/tmp5pr97eyx/repair/best_comparison/comparison-overlay.png",
+            "diff_png": "/tmp/tmpoo38_stk/tmp5pr97eyx/repair/best_comparison/comparison-diff.png",
+            "heatmap_png": "/tmp/tmpoo38_stk/tmp5pr97eyx/repair/best_comparison/comparison-heatmap.png",
+            "issue_crop_1_png": "/tmp/tmpoo38_stk/tmp5pr97eyx/repair/best_comparison/crop-issue-1.png",
+            "issue_crop_2_png": "/tmp/tmpoo38_stk/tmp5pr97eyx/repair/best_comparison/crop-issue-2.png",
+            "issue_crop_3_png": "/tmp/tmpoo38_stk/tmp5pr97eyx/repair/best_comparison/crop-issue-3.png"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "E2_hatched_section",
+      "category": "E_interference",
+      "mode": "section",
+      "input_route": "linework",
+      "returncode": 0,
+      "elapsed_ms": 1072.43,
+      "stderr": "",
+      "quality_report": {
+        "schema_version": "1.0",
+        "drawing_type": "section",
+        "conversion_route": "section/linework",
+        "status": "REVIEW_REQUIRED",
+        "scale_evidence": {
+          "calibrated": false,
+          "units": "uncalibrated_pixels",
+          "dxf_units_code": 0,
+          "scale_per_px": null,
+          "evidence_level": "unreadable",
+          "basis": null
+        },
+        "registration": {
+          "method": "identity",
+          "applied": false,
+          "scale_locked": false,
+          "params": {
+            "dx": 0.0,
+            "dy": 0.0,
+            "theta_deg": 0.0,
+            "scale": 1.0
+          },
+          "matrix_3x3": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "visual_metrics": {
+          "evaluated": true,
+          "target_extraction": {
+            "raw_source_edge_pixels": 8563,
+            "target_edge_pixels": 18192,
+            "target_retention_ratio": 0.789,
+            "retention_warning": false
+          },
+          "raw_metrics": {
+            "target_edge_pixels": 18192,
+            "cad_edge_pixels": 17960,
+            "tolerance_px": 2.5,
+            "edge_recall": 1.0,
+            "edge_precision": 1.0,
+            "edge_f1": 1.0,
+            "chamfer_cad_to_target_px": 0.839,
+            "chamfer_target_to_cad_px": 0.847,
+            "chamfer_bidirectional_px": 0.843,
+            "median_edge_distance_px": 0.955,
+            "p95_cad_to_target_px": 1.91,
+            "p95_target_to_cad_px": 1.91,
+            "p95_edge_distance_px": 1.91
+          },
+          "registered_metrics": {
+            "target_edge_pixels": 18192,
+            "cad_edge_pixels": 17960,
+            "tolerance_px": 2.5,
+            "edge_recall": 1.0,
+            "edge_precision": 1.0,
+            "edge_f1": 1.0,
+            "chamfer_cad_to_target_px": 0.839,
+            "chamfer_target_to_cad_px": 0.847,
+            "chamfer_bidirectional_px": 0.843,
+            "median_edge_distance_px": 0.955,
+            "p95_cad_to_target_px": 1.91,
+            "p95_target_to_cad_px": 1.91,
+            "p95_edge_distance_px": 1.91
+          },
+          "local_error_regions": []
+        },
+        "geometry_metrics": {
+          "dxf_audit_errors": 0,
+          "dxf_audit_fixes": 0,
+          "invalid_entity_count": 0,
+          "zero_length_count": 0,
+          "duplicate_segment_count": 0,
+          "short_segment_count": 0,
+          "short_threshold": 0.5,
+          "total_segments": 66
+        },
+        "semantic_metrics": {
+          "relationship_status": "not_assessed",
+          "architectural_audit_status": "pass",
+          "needs_confirmation_count": 0,
+          "dangling_seen_count": 0,
+          "floating_solid_count": 0,
+          "unclassified_linework": true
+        },
+        "entity_statistics": {
+          "total_entities": 27,
+          "readback_geometric_entities": 27,
+          "entity_types": {
+            "LINE": 13,
+            "LWPOLYLINE": 14
+          },
+          "layers": {
+            "S-LINEWORK": 27
+          },
+          "dimension_count": 0
+        },
+        "issues": [
+          {
+            "issue_id": "ISS-001",
+            "issue_type": "unclassified_linework",
+            "severity": "warning",
+            "affected_entity_ids": [],
+            "affected_region": null,
+            "evidence": {
+              "layer": "S-LINEWORK"
+            },
+            "suggested_action": "Classify extracted S-LINEWORK paths into architectural component layers.",
+            "repairable": false,
+            "requires_human_review": true
+          }
+        ],
+        "repair_history": [],
+        "unresolved_items": [
+          {
+            "kind": "unclassified_linework",
+            "layer": "S-LINEWORK"
+          }
+        ],
+        "artifacts": {
+          "dxf": "/tmp/tmpoo38_stk/tmpy4baialy/deliverables/redrawn.dxf",
+          "comparison": {
+            "side_by_side_png": "/tmp/tmpoo38_stk/tmpy4baialy/repair/best_comparison/comparison-side-by-side.png",
+            "overlay_png": "/tmp/tmpoo38_stk/tmpy4baialy/repair/best_comparison/comparison-overlay.png",
+            "diff_png": "/tmp/tmpoo38_stk/tmpy4baialy/repair/best_comparison/comparison-diff.png",
+            "heatmap_png": "/tmp/tmpoo38_stk/tmpy4baialy/repair/best_comparison/comparison-heatmap.png"
+          }
+        }
+      }
+    }
+  ]
+}

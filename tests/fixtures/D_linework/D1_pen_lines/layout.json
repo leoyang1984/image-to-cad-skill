@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "frame": [
+    0,
+    0,
+    480,
+    320
+  ],
+  "interpretation": "human",
+  "paths": [
+    {
+      "id": "roof-ridge",
+      "layer": "P-OUTLINE",
+      "d": "M 60 120 L 240 50 L 420 120"
+    },
+    {
+      "id": "roof-curve",
+      "layer": "P-OUTLINE",
+      "d": "M 60 120 C 160 100 320 100 420 120"
+    },
+    {
+      "id": "facade-left",
+      "layer": "P-FRAME",
+      "d": "M 80 120 L 80 260 L 400 260 L 400 120"
+    },
+    {
+      "id": "door-arch",
+      "layer": "P-ENTRANCE",
+      "d": "M 200 260 L 200 190 C 200 160 280 160 280 190 L 280 260"
+    },
+    {
+      "id": "win-left",
+      "layer": "P-PANEL",
+      "d": "M 110 155 L 165 155 L 165 215 L 110 215 Z"
+    },
+    {
+      "id": "win-right",
+      "layer": "P-PANEL",
+      "d": "M 315 155 L 370 155 L 370 215 L 315 215 Z"
+    },
+    {
+      "id": "ground-step",
+      "layer": "P-CONTEXT",
+      "d": "M 40 260 L 440 260"
+    }
+  ]
+}

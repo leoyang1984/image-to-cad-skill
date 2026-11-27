@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "case_id": "A1_apartment",
+      "category": "A_plan",
+      "title": "建筑平面图：标准户型含墙体/门窗/车库门",
+      "mode": "building",
+      "input_route": "direct",
+      "source": "tests/fixtures/A_plan/A1_apartment/source.png",
+      "layout": "tests/fixtures/A_plan/A1_apartment/layout.json",
+      "has_calibration": false,
+      "omitted": [
+        "text",
+        "hatch",
+        "furniture"
+      ]
+    },
+    {
+      "case_id": "B1_section_semantic",
+      "category": "B_section",
+      "title": "建筑剖面图：多层墙板柱梯+1:1标定",
+      "mode": "section",
+      "input_route": "direct",
+      "source": "tests/fixtures/B_section/B1_section_semantic/source.png",
+      "layout": "tests/fixtures/B_section/B1_section_semantic/layout.json",
+      "has_calibration": true,
+      "omitted": [
+        "earth_hatch"
+      ]
+    },
+    {
+      "case_id": "C1_garden",
+      "category": "C_landscape",
+      "title": "景观平面图：自由曲线步道/水池/亭子",
+      "mode": "landscape",
+      "input_route": "direct",
+      "source": "tests/fixtures/C_landscape/C1_garden/source.png",
+      "layout": "tests/fixtures/C_landscape/C1_garden/layout.json",
+      "has_calibration": false,
+      "omitted": [
+        "planting_texture"
+      ]
+    },
+    {
+      "case_id": "D1_pen_lines",
+      "category": "D_linework",
+      "title": "干净线稿：建筑透视可编辑笔画",
+      "mode": "pen",
+      "input_route": "direct",
+      "source": "tests/fixtures/D_linework/D1_pen_lines/source.png",
+      "layout": "tests/fixtures/D_linework/D1_pen_lines/layout.json",
+      "has_calibration": false,
+      "omitted": [
+        "shading"
+      ]
+    },
+    {
+      "case_id": "D2_tilted_linework",
+      "category": "D_linework",
+      "title": "轻度倾斜线稿：自动矢量化提取",
+      "mode": "section",
+      "input_route": "linework",
+      "source": "tests/fixtures/D_linework/D2_tilted_linework/source.png",
+      "layout": null,
+      "has_calibration": false,
+      "omitted": []
+    },
+    {
+      "case_id": "E1_colored_plan",
+      "category": "E_interference",
+      "title": "干扰型平面：彩色填充/网格纹理/阴影/文字干扰",
+      "mode": "building",
+      "input_route": "direct",
+      "source": "tests/fixtures/E_interference/E1_colored_plan/source.png",
+      "layout": "tests/fixtures/E_interference/E1_colored_plan/layout.json",
+      "has_calibration": false,
+      "omitted": [
+        "room_color_fill",
+        "floor_grid",
+        "furniture",
+        "text"
+      ]
+    },
+    {
+      "case_id": "E2_hatched_section",
+      "category": "E_interference",
+      "title": "干扰型剖面：土方斜线/填充/文字下自动线稿提取",
+      "mode": "section",
+      "input_route": "linework",
+      "source": "tests/fixtures/E_interference/E2_hatched_section/source.png",
+      "layout": null,
+      "has_calibration": false,
+      "omitted": [
+        "earth_hatch",
+        "text"
+      ]
+    }
+  ]
+}

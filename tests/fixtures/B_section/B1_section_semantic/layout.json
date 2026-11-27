@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "frame": [
+    0,
+    0,
+    640,
+    420
+  ],
+  "interpretation": "human",
+  "components": [
+    {
+      "id": "west-wall",
+      "kind": "wall",
+      "outline": [
+        [
+          60,
+          90
+        ],
+        [
+          78,
+          90
+        ],
+        [
+          78,
+          330
+        ],
+        [
+          60,
+          330
+        ]
+      ]
+    },
+    {
+      "id": "east-wall",
+      "kind": "wall",
+      "outline": [
+        [
+          520,
+          90
+        ],
+        [
+          538,
+          90
+        ],
+        [
+          538,
+          330
+        ],
+        [
+          520,
+          330
+        ]
+      ]
+    },
+    {
+      "id": "ground-slab",
+      "kind": "slab",
+      "outline": [
+        [
+          60,
+          330
+        ],
+        [
+          538,
+          330
+        ],
+        [
+          538,
+          348
+        ],
+        [
+          60,
+          348
+        ]
+      ]
+    },
+    {
+      "id": "mid-slab",
+      "kind": "slab",
+      "outline": [
+        [
+          78,
+          210
+        ],
+        [
+          360,
+          210
+        ],
+        [
+          360,
+          226
+        ],
+        [
+          78,
+          226
+        ]
+      ]
+    },
+    {
+      "id": "roof-slab",
+      "kind": "slab",
+      "outline": [
+        [
+          50,
+          74
+        ],
+        [
+          548,
+          74
+        ],
+        [
+          548,
+          90
+        ],
+        [
+          50,
+          90
+        ]
+      ]
+    },
+    {
+      "id": "mid-col",
+      "kind": "column",
+      "outline": [
+        [
+          342,
+          226
+        ],
+        [
+          360,
+          226
+        ],
+        [
+          360,
+          330
+        ],
+        [
+          342,
+          330
+        ]
+      ]
+    },
+    {
+      "id": "west-win",
+      "kind": "window",
+      "host": "west-wall",
+      "outline": [
+        [
+          56,
+          130
+        ],
+        [
+          82,
+          130
+        ],
+        [
+          82,
+          190
+        ],
+        [
+          56,
+          190
+        ]
+      ]
+    },
+    {
+      "id": "stair",
+      "kind": "stair",
+      "paths": [
+        [
+          [
+            360,
+            330
+          ],
+          [
+            360,
+            306
+          ],
+          [
+            388,
+            306
+          ],
+          [
+            388,
+            282
+          ],
+          [
+            416,
+            282
+          ],
+          [
+            416,
+            258
+          ],
+          [
+            444,
+            258
+          ],
+          [
+            444,
+            234
+          ],
+          [
+            472,
+            234
+          ],
+          [
+            472,
+            210
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "soffit",
+      "kind": "seen",
+      "paths": [
+        [
+          [
+            78,
+            102
+          ],
+          [
+            520,
+            102
+          ]
+        ]
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "west-wall",
+      "to": "ground-slab",
+      "type": "connects"
+    },
+    {
+      "from": "east-wall",
+      "to": "ground-slab",
+      "type": "connects"
+    },
+    {
+      "from": "mid-slab",
+      "to": "west-wall",
+      "type": "connects"
+    },
+    {
+      "from": "mid-col",
+      "to": "mid-slab",
+      "type": "connects"
+    },
+    {
+      "from": "mid-col",
+      "to": "ground-slab",
+      "type": "connects"
+    }
+  ],
+  "ground_line": [
+    [
+      15,
+      348
+    ],
+    [
+      60,
+      348
+    ],
+    [
+      538,
+      348
+    ],
+    [
+      620,
+      348
+    ]
+  ],
+  "presentation": {
+    "cut_outline": true
+  },
+  "calibration": {
+    "units": "mm",
+    "scale_per_px": 25.0,
+    "origin_px": [
+      60,
+      330
+    ],
+    "basis": "fixture 25mm/px"
+  }
+}

@@ -72,9 +72,9 @@ def write_section_review(out, frame, *, source_path, simplified_path, dxf, label
     """Render the saved DXF, including optional hatches, dashes and annotations."""
     import ezdxf
     from ezdxf.addons.drawing import Frontend, RenderContext, config, layout, svg
-    from ezdxf.addons.drawing.pymupdf import PyMuPdfBackend
     from ezdxf.math import BoundingBox2d
     import section_drafting
+    from dxf_readback import render_delivery_preview
 
     doc = ezdxf.readfile(dxf)
     space = doc.modelspace()
@@ -89,13 +89,31 @@ def write_section_review(out, frame, *, source_path, simplified_path, dxf, label
         page_w, page_h = x2 - x1, y2 - y1
     settings = config.Configuration(background_policy=config.BackgroundPolicy.WHITE,
                                     lineweight_scaling=1.6)
-    backend = PyMuPdfBackend()
-    Frontend(RenderContext(doc), backend, settings).draw_layout(space)
-    preview = backend.get_pixmap_bytes(
-        layout.Page(page_w, page_h, units=layout.Units.px), fmt='png',
-        dpi=192 if page_w * page_h <= 2_500_000 else 96, render_box=preview_bounds,
-    )
-    (out / 'cad-preview.png').write_bytes(preview)
+    try:
+        from ezdxf.addons.drawing.pymupdf import PyMuPdfBackend
+
+        backend = PyMuPdfBackend()
+        Frontend(RenderContext(doc), backend, settings).draw_layout(space)
+        preview = backend.get_pixmap_bytes(
+            layout.Page(page_w, page_h, units=layout.Units.px), fmt='png',
+            dpi=192 if page_w * page_h <= 2_500_000 else 96, render_box=preview_bounds,
+        )
+        (out / 'cad-preview.png').write_bytes(preview)
+    except (AssertionError, ImportError):
+        render_box = (
+            float(preview_bounds.extmin.x),
+            float(preview_bounds.extmin.y),
+            float(preview_bounds.extmax.x),
+            float(preview_bounds.extmax.y),
+        )
+        zoom = 2 if page_w * page_h <= 2_500_000 else 1
+        render_delivery_preview(
+            dxf,
+            out / 'cad-preview.png',
+            render_box=render_box,
+            canvas_px=(int(round(page_w * zoom)), int(round(page_h * zoom))),
+            dpi=96,
+        )
 
     settings = settings.with_changes(background_policy=config.BackgroundPolicy.OFF)
     page = layout.Page(width, height, units=layout.Units.px)
@@ -151,8 +169,66 @@ def write_trace_review(out, frame, *, source_path, simplified_path, dxf, hatches
                       source_label='原图' if simplified_path else '确认稿')
 
 
+def _quality_drawer_html(quality_report: dict | None, width: int, height: int) -> tuple[str, str, str]:
+    if not quality_report:
+        return "", "", ""
+    status = html.escape(str(quality_report.get("status", "UNKNOWN")))
+    scale_ev = quality_report.get("scale_evidence", {})
+    calibrated = bool(scale_ev.get("calibrated"))
+    scale_badge = (
+        f'<span class="badge ok">已标定 ({html.escape(str(scale_ev.get("units", "")))})</span>'
+        if calibrated
+        else '<span class="badge warn">未标定工程比例（像素坐标）</span>'
+    )
+    vm = quality_report.get("visual_metrics", {})
+    reg_m = vm.get("registered_metrics", {}) if vm.get("evaluated") else {}
+    metrics_html = (
+        f"Recall: <b>{reg_m.get('edge_recall', '—')}</b> | "
+        f"Precision: <b>{reg_m.get('edge_precision', '—')}</b> | "
+        f"F1: <b>{reg_m.get('edge_f1', '—')}</b> | "
+        f"Chamfer: <b>{reg_m.get('chamfer_bidirectional_px', '—')} px</b> | "
+        f"P95: <b>{reg_m.get('p95_edge_distance_px', '—')} px</b>"
+        if reg_m
+        else "视觉指标未评估"
+    )
+    rep_hist = quality_report.get("repair_history", [])
+    rep_html = f" | 自动修正轮次: <b>{len(rep_hist)}</b>" if rep_hist else ""
+
+    rows = []
+    for iss in quality_report.get("issues", []):
+        iid = html.escape(str(iss.get("issue_id", "")))
+        itype = html.escape(str(iss.get("issue_type", "")))
+        sev = html.escape(str(iss.get("severity", "info")))
+        action = html.escape(str(iss.get("suggested_action", "")))
+        region = iss.get("affected_region")
+        if isinstance(region, list) and len(region) == 4:
+            rx1, ry1, rx2, ry2 = [float(v) for v in region]
+            btn = f'<button type="button" class="jump-issue" data-region="{rx1},{ry1},{rx2},{ry2}">定位区域</button>'
+        else:
+            btn = '<span class="muted">全局</span>'
+        rows.append(
+            f'<tr><td><code>{iid}</code></td><td><span class="sev-{sev}">{sev}</span></td>'
+            f'<td><code>{itype}</code></td><td>{action}</td><td>{btn}</td></tr>'
+        )
+    issues_table = (
+        '<table class="issue-table"><thead><tr><th>ID</th><th>级别</th><th>类型</th><th>建议处理</th><th>位置</th></tr></thead>'
+        f'<tbody>{"".join(rows)}</tbody></table>'
+        if rows
+        else '<p class="muted">无待处理质量问题。</p>'
+    )
+    panel = (
+        '<section id="quality-panel" class="quality-panel">'
+        f'<div class="q-header"><strong>质量报告状态：</strong><span class="badge">{status}</span> {scale_badge}'
+        f'<span class="q-metrics">{metrics_html}{rep_html}</span></div>'
+        f'<details open><summary>结构化问题清单（{len(rows)} 项）</summary>{issues_table}</details>'
+        '</section>'
+    )
+    return panel, status, ""
+
+
 def write_review_page(out, frame, *, source_path, simplified_path, dxf, title, views, filename,
-                      svg_parts, legend, focus=None, download_name=None, source_label='原图'):
+                      svg_parts, legend, focus=None, download_name=None, source_label='原图',
+                      quality_report=None, comparison_dir=None):
     left, top, right, bottom = frame
     width, height = right - left, bottom - top
     source_type = 'image/jpeg' if source_path.suffix.lower() in ('.jpg', '.jpeg') else 'image/png'
@@ -167,40 +243,85 @@ def write_review_page(out, frame, *, source_path, simplified_path, dxf, title, v
         generated = data_uri(simplified_path, generated_type)
         generated_image = f'<image href="{generated}" x="-.5" y="-.5" width="{width}" height="{height}" preserveAspectRatio="none"/>'
         simplified_toggle = '<label><input id="show-simplified" type="checkbox" checked> 已确认简化图</label>'
+
+    comp_dir = comparison_dir if comparison_dir is not None else (out / 'comparison')
+    diff_layer = ''
+    diff_toggle = ''
+    heat_layer = ''
+    heat_toggle = ''
+    if comp_dir.is_dir():
+        diff_png = comp_dir / 'comparison-diff.png'
+        heat_png = comp_dir / 'comparison-heatmap.png'
+        if diff_png.is_file():
+            diff_uri = data_uri(diff_png, 'image/png')
+            diff_layer = f'<image href="{diff_uri}" x="-.5" y="-.5" width="{width}" height="{height}" preserveAspectRatio="none"/>'
+            diff_toggle = '<label><input id="show-diff" type="checkbox"> 四色差异图</label>'
+        if heat_png.is_file():
+            heat_uri = data_uri(heat_png, 'image/png')
+            heat_layer = f'<image href="{heat_uri}" x="-.5" y="-.5" width="{width}" height="{height}" preserveAspectRatio="none"/>'
+            heat_toggle = '<label><input id="show-heatmap" type="checkbox"> 误差热力图</label>'
+
+    quality_panel, _, _ = _quality_drawer_html(quality_report, width, height)
+
     page = """<!doctype html>
 <html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PAGE_TITLE</title>
 <style>
-body{margin:0;background:#f3f4f0;color:#25362e;font:16px system-ui}
-header,main{padding:18px 24px}h1{margin:0 0 8px;font-size:24px}
-button{font:inherit;padding:6px 10px;margin-right:8px;background:white;border:1px solid #aab8af;border-radius:5px}
+body{margin:0;background:#f3f4f0;color:#25362e;font:15px system-ui}
+header,main{padding:16px 24px}h1{margin:0 0 8px;font-size:22px}
+button{font:inherit;padding:5px 10px;margin-right:8px;background:white;border:1px solid #aab8af;border-radius:5px;cursor:pointer}
 a{color:#155648}nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 fieldset{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0;padding:6px 10px 9px;border:1px solid #d1d9d0;border-radius:5px}
 legend{font-weight:600}
 main{padding-top:0}
-svg{width:100%;height:clamp(360px,68vh,950px);display:block;background:white;border:1px solid #d1d9d0;border-radius:7px;cursor:grab;touch-action:none;user-select:none}
+.canvas-wrap{display:grid;grid-template-columns:1fr;gap:12px}
+.canvas-wrap.side-by-side{grid-template-columns:1fr 1fr}
+svg,.side-panel{width:100%;height:clamp(360px,64vh,900px);display:block;background:white;border:1px solid #d1d9d0;border-radius:7px;cursor:grab;touch-action:none;user-select:none}
+.side-panel{display:none;overflow:hidden;position:relative;cursor:default}
+.canvas-wrap.side-by-side .side-panel{display:flex;align-items:center;justify-content:center}
+.side-panel img{max-width:100%;max-height:100%;object-fit:contain}
 svg.dragging{cursor:grabbing}
 svg path{stroke-width:1.35}
+.quality-panel{margin:12px 0;padding:12px 14px;background:#fff;border:1px solid #d1d9d0;border-radius:7px}
+.q-header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.badge{padding:2px 8px;border-radius:4px;background:#e4ebe6;font-weight:600;font-size:13px}
+.badge.ok{background:#daf3e3;color:#145a32}.badge.warn{background:#fdf0d5;color:#8a5300}
+.q-metrics{font-size:13px;color:#3d5247}
+.issue-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.issue-table th,.issue-table td{border-bottom:1px solid #e7ece7;padding:5px 8px;text-align:left}
+.sev-critical,.sev-error{color:#b42318;font-weight:700}.sev-warning{color:#b54708;font-weight:600}
+.muted{color:#68776f}
 </style>
 <header><h1>PAGE_TITLE</h1>
-<p>切换底图和构件图层查看差异。需要调整时，在对话里指出位置和想改的内容。</p>
-<fieldset><legend>文件</legend>
+<p>切换底图、四色差异图与构件图层查看偏差。点击问题清单可自动定位到对应区域。</p>
+<fieldset><legend>图层与对比模式</legend>
 <label><input id="show-source" type="checkbox" checked> SOURCE_LABEL</label>
 SIMPLIFIED_TOGGLE
 <label><input id="show-dxf" type="checkbox" checked> DXF</label>
+DIFF_TOGGLE
+HEAT_TOGGLE
+<label>底图透明度 <input id="source-opacity" type="range" min="0" max="100" value="45" style="width:90px"></label>
+<label><input id="toggle-side-by-side" type="checkbox"> 并排对照</label>
 </fieldset>
 <fieldset><legend>DXF 图层</legend>LAYER_LEGEND</fieldset>
 <nav><button id="zoom-in" aria-label="放大">＋</button><button id="zoom-out" aria-label="缩小">−</button>
 <button id="full">恢复全图</button>VIEW_BUTTONS
 <a href="DXF_URI" download="DXF_NAME">下载 DXF</a></nav></header>
 <main>
+QUALITY_PANEL
+<div id="canvas-wrap" class="canvas-wrap">
+<div class="side-panel" id="side-source"><img src="SOURCE_DATA_URI" alt="原图并排参考"></div>
 <svg id="drawing" viewBox="INITIAL_BOX" aria-label="原图、简化图与 DXF 的叠合画布">
 <g id="source">SOURCE_IMAGE</g>
 <g id="simplified">GENERATED_IMAGE</g>
+<g id="diff" visibility="hidden">DIFF_LAYER</g>
+<g id="heatmap" visibility="hidden">HEAT_LAYER</g>
 <g id="dxf">CAD_PATHS</g>
+<rect id="issue-highlight" x="0" y="0" width="0" height="0" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="6 4" visibility="hidden"/>
 </svg>
-<p>在图上滚动缩放，按住拖动平移。坐标以原图像素计，比例未校准。</p></main>
+</div>
+<p>在图上滚动缩放，按住拖动平移。坐标以原图像素计，请注意比例标定状态。</p></main>
 <script>
 const drawing = document.getElementById("drawing");
 const views = VIEW_MAP;
@@ -220,7 +341,11 @@ function zoom(factor, anchor) {
   setBox(cx + (x - cx) * ratio, cy + (y - cy) * ratio, targetWidth, height * ratio);
 }
 for (const [id, box] of Object.entries(views)) {
-  document.getElementById(id).onclick = () => drawing.setAttribute("viewBox", box);
+  const btn = document.getElementById(id);
+  if (btn) btn.onclick = () => {
+    drawing.setAttribute("viewBox", box);
+    document.getElementById("issue-highlight")?.setAttribute("visibility", "hidden");
+  };
 }
 document.getElementById("zoom-in").onclick = () => zoom(1 / 1.25);
 document.getElementById("zoom-out").onclick = () => zoom(1.25);
@@ -254,29 +379,66 @@ drawing.addEventListener("lostpointercapture", event => {
   drag = undefined;
   drawing.classList.remove("dragging");
 });
-const files = ["source", "simplified", "dxf"].filter(id => document.getElementById("show-" + id));
+const files = ["source", "simplified", "dxf", "diff", "heatmap"].filter(id => document.getElementById("show-" + id));
+const opacitySlider = document.getElementById("source-opacity");
 function updateFiles() {
   const visible = files.filter(id => document.getElementById("show-" + id).checked);
+  const srcOp = opacitySlider ? (Number(opacitySlider.value) / 100).toFixed(2) : "0.45";
   for (const id of files) {
     const group = document.getElementById(id);
     group.setAttribute("visibility", visible.includes(id) ? "visible" : "hidden");
-    group.setAttribute("opacity", id !== "dxf" && visible.length > 1 ? ".45" : "1");
+    if (id === "source" || id === "simplified") {
+      group.setAttribute("opacity", visible.length > 1 ? srcOp : "1");
+    } else if (id === "diff" || id === "heatmap") {
+      group.setAttribute("opacity", "0.85");
+    } else {
+      group.setAttribute("opacity", "1");
+    }
   }
 }
 for (const id of files) document.getElementById("show-" + id).onchange = updateFiles;
+if (opacitySlider) opacitySlider.oninput = updateFiles;
 updateFiles();
+const sideToggle = document.getElementById("toggle-side-by-side");
+if (sideToggle) {
+  sideToggle.onchange = () => {
+    document.getElementById("canvas-wrap").classList.toggle("side-by-side", sideToggle.checked);
+  };
+}
 for (const toggle of document.querySelectorAll("[data-toggle]")) {
   toggle.onchange = () => document.querySelector('[data-layer="' + toggle.dataset.toggle + '"]')
     .setAttribute("display", toggle.checked ? "inline" : "none");
+}
+for (const btn of document.querySelectorAll(".jump-issue")) {
+  btn.onclick = () => {
+    const [x1, y1, x2, y2] = btn.dataset.region.split(",").map(Number);
+    const pad = 24;
+    const vx = Math.max(-0.5, x1 - pad);
+    const vy = Math.max(-0.5, y1 - pad);
+    const vw = Math.max(40, (x2 - x1) + pad * 2);
+    const vh = Math.max(40, (y2 - y1) + pad * 2);
+    setBox(vx, vy, vw, vh);
+    const hl = document.getElementById("issue-highlight");
+    if (hl) {
+      hl.setAttribute("x", x1);
+      hl.setAttribute("y", y1);
+      hl.setAttribute("width", Math.max(1, x2 - x1));
+      hl.setAttribute("height", Math.max(1, y2 - y1));
+      hl.setAttribute("visibility", "visible");
+    }
+  };
 }
 </script></html>"""
     for token, value in {
         'DXF_URI': dxf_uri, 'INITIAL_BOX': (
             f'{focus[0]} {focus[1]} {focus[2] - focus[0]} {focus[3] - focus[1]}' if focus else view_box
-        ), 'SOURCE_IMAGE': source_image,
+        ), 'SOURCE_IMAGE': source_image, 'SOURCE_DATA_URI': source,
         'GENERATED_IMAGE': generated_image, 'CAD_PATHS': ''.join(svg_parts),
         'SOURCE_LABEL': source_label,
         'SIMPLIFIED_TOGGLE': simplified_toggle,
+        'DIFF_TOGGLE': diff_toggle, 'DIFF_LAYER': diff_layer,
+        'HEAT_TOGGLE': heat_toggle, 'HEAT_LAYER': heat_layer,
+        'QUALITY_PANEL': quality_panel,
         'LAYER_LEGEND': '　'.join(legend),
         'PAGE_TITLE': html.escape(title), 'DXF_NAME': html.escape(download_name or dxf.name, quote=True),
         'VIEW_BUTTONS': ''.join(
@@ -287,3 +449,42 @@ for (const toggle of document.querySelectorAll("[data-toggle]")) {
     }.items():
         page = page.replace(token, value)
     (out/filename).write_text(page, encoding='utf-8')
+
+
+def attach_quality_report_to_html(html_path, quality_report, comparison_dir, frame):
+    """Inject quality-report drawer and comparison diff/heatmap layers into an existing review.html."""
+    if not html_path.is_file() or not quality_report:
+        return
+    width, height = frame[2] - frame[0], frame[3] - frame[1]
+    text = html_path.read_text(encoding='utf-8')
+    panel_html, _, _ = _quality_drawer_html(quality_report, width, height)
+    if panel_html and '<section id="quality-panel"' not in text:
+        text = text.replace('<div id="canvas-wrap"', panel_html + '\n<div id="canvas-wrap"', 1)
+    if comparison_dir is not None and comparison_dir.is_dir():
+        diff_png = comparison_dir / 'comparison-diff.png'
+        heat_png = comparison_dir / 'comparison-heatmap.png'
+        if diff_png.is_file() and 'id="show-diff"' not in text:
+            diff_uri = data_uri(diff_png, 'image/png')
+            text = text.replace(
+                '<label><input id="show-dxf" type="checkbox" checked> DXF</label>',
+                '<label><input id="show-dxf" type="checkbox" checked> DXF</label>\n<label><input id="show-diff" type="checkbox"> 四色差异图</label>',
+                1,
+            )
+            text = text.replace(
+                '<g id="diff" visibility="hidden"></g>',
+                f'<g id="diff" visibility="hidden"><image href="{diff_uri}" x="-.5" y="-.5" width="{width}" height="{height}" preserveAspectRatio="none"/></g>',
+                1,
+            )
+        if heat_png.is_file() and 'id="show-heatmap"' not in text:
+            heat_uri = data_uri(heat_png, 'image/png')
+            text = text.replace(
+                '<label><input id="show-dxf" type="checkbox" checked> DXF</label>',
+                '<label><input id="show-dxf" type="checkbox" checked> DXF</label>\n<label><input id="show-heatmap" type="checkbox"> 误差热力图</label>',
+                1,
+            )
+            text = text.replace(
+                '<g id="heatmap" visibility="hidden"></g>',
+                f'<g id="heatmap" visibility="hidden"><image href="{heat_uri}" x="-.5" y="-.5" width="{width}" height="{height}" preserveAspectRatio="none"/></g>',
+                1,
+            )
+    html_path.write_text(text, encoding='utf-8')

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Image-to-CAD Quality Report V1.0",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "drawing_type",
+    "conversion_route",
+    "status",
+    "scale_evidence",
+    "registration",
+    "visual_metrics",
+    "geometry_metrics",
+    "semantic_metrics",
+    "entity_statistics",
+    "issues",
+    "repair_history",
+    "unresolved_items",
+    "artifacts"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "drawing_type": { "type": "string", "minLength": 1 },
+    "conversion_route": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["PASS", "PASS_WITH_WARNINGS", "REVIEW_REQUIRED", "BLOCKED", "FAILED"]
+    },
+    "scale_evidence": {
+      "type": "object",
+      "required": ["calibrated", "units", "dxf_units_code"],
+      "properties": {
+        "calibrated": { "type": "boolean" },
+        "units": { "type": "string" },
+        "dxf_units_code": { "type": "integer" },
+        "scale_per_px": { "type": ["number", "null"] },
+        "evidence_level": { "type": "string" }
+      }
+    },
+    "registration": { "type": "object" },
+    "visual_metrics": { "type": "object" },
+    "geometry_metrics": { "type": "object" },
+    "semantic_metrics": { "type": "object" },
+    "entity_statistics": { "type": "object" },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "issue_id",
+          "issue_type",
+          "severity",
+          "affected_entity_ids",
+          "affected_region",
+          "evidence",
+          "suggested_action",
+          "repairable",
+          "requires_human_review"
+        ],
+        "properties": {
+          "issue_id": { "type": "string" },
+          "issue_type": { "type": "string" },
+          "severity": { "type": "string", "enum": ["info", "warning", "error", "critical"] },
+          "affected_entity_ids": { "type": "array", "items": { "type": "string" } },
+          "affected_region": { "type": ["array", "null"] },
+          "evidence": { "type": "object" },
+          "suggested_action": { "type": "string" },
+          "repairable": { "type": "boolean" },
+          "requires_human_review": { "type": "boolean" }
+        }
+      }
+    },
+    "repair_history": { "type": "array" },
+    "unresolved_items": { "type": "array" },
+    "artifacts": { "type": "object" }
+  }
+}

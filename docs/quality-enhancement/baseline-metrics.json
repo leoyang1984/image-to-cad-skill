@@ -1,0 +1,882 @@
+{
+  "commit": "2e86b7fbf4b755228d41bc6fcabc35b607da3bf1",
+  "records": [
+    {
+      "case_id": "A1_apartment",
+      "category": "A_plan",
+      "title": "建筑平面图：标准户型含墙体/门窗/车库门",
+      "mode": "building",
+      "input_route": "direct",
+      "returncode": 0,
+      "elapsed_ms": 811.86,
+      "stderr": "",
+      "dxf_generated": true,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entity_count": 23,
+      "entity_types": {
+        "LWPOLYLINE": 10,
+        "INSERT": 13
+      },
+      "layers": {
+        "A-WALL": 10,
+        "A-DOOR": 4,
+        "A-WINDOW": 7,
+        "A-GARAGE-DOOR": 1,
+        "A-OPENING-REVIEW": 1
+      },
+      "preview_generated": true,
+      "report_summary": {
+        "scope": "one visually interpreted local layout; not an automatic image-to-CAD recognizer",
+        "source_sha256": "63aa2d80850ea335795b939e569e155a28b4c1298d52e43f29ceeddb3136af64",
+        "crop_xyxy": [
+          0,
+          0,
+          960,
+          640
+        ],
+        "units": "uncalibrated original-image pixels; x right, CAD y up",
+        "wall_objects": 8,
+        "stairs": 0,
+        "clear_swing_doors": 4,
+        "clear_windows": 7,
+        "unresolved_door_panels": 1,
+        "entity_types": {
+          "LWPOLYLINE": 10,
+          "INSERT": 13
+        },
+        "layers": {
+          "A-WALL": 10,
+          "A-DOOR": 4,
+          "A-WINDOW": 7,
+          "A-GARAGE-DOOR": 1,
+          "A-OPENING-REVIEW": 1
+        },
+        "native_audit_errors": 0,
+        "duplicate_wall_segments": 0,
+        "wall_readback_hausdorff_px": 0.0,
+        "opening_checks": [
+          {
+            "id": "front-door",
+            "kind": "door",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "north-window-1",
+            "kind": "window",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "north-window-2",
+            "kind": "window",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "north-window-3",
+            "kind": "window",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "west-window-1",
+            "kind": "window",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "west-window-2",
+            "kind": "window",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "east-window-1",
+            "kind": "window",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "east-window-2",
+            "kind": "window",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "spine-door",
+            "kind": "door",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "east-wing-door",
+            "kind": "door",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "east-split-door",
+            "kind": "door",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "west-passage",
+            "kind": "passage",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "garage",
+            "kind": "garage",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "unclear-panel",
+            "kind": "unresolved",
+            "remaining_wall_area_px2": 0.0
+          }
+        ],
+        "needs_confirmation": [
+          {
+            "id": "unclear-panel",
+            "wall": "east-split",
+            "offset": 60,
+            "length": 40,
+            "kind": "unresolved",
+            "certainty": "needs_confirmation",
+            "panel": [
+              [
+                660,
+                360
+              ],
+              [
+                660,
+                400
+              ]
+            ]
+          }
+        ],
+        "assumptions": [
+          "All walls are drawn as straight axes with a uniform pixel thickness",
+          "Doors open a full 90 degrees and use one hinge side",
+          "Repeated windows share the same three-line symbol"
+        ],
+        "out_of_scope": [
+          "Furniture, fixtures, text, dimensions and hatching are outside this demo"
+        ],
+        "relationship": {
+          "status": "needs_review",
+          "hosted_openings": [
+            {
+              "id": "front-door",
+              "kind": "door",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "north-window-1",
+              "kind": "window",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "north-window-2",
+              "kind": "window",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "north-window-3",
+              "kind": "window",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "west-window-1",
+              "kind": "window",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "west-window-2",
+              "kind": "window",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "east-window-1",
+              "kind": "window",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "east-window-2",
+              "kind": "window",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "spine-door",
+              "kind": "door",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "east-wing-door",
+              "kind": "door",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "east-split-door",
+              "kind": "door",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "west-passage",
+              "kind": "passage",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "garage",
+              "kind": "garage",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "unclear-panel",
+              "kind": "unresolved",
+              "remaining_wall_area_px2": 0.0
+            }
+          ]
+        },
+        "geometry": {
+          "status": "pass",
+          "dxf_audit_errors": 0
+        },
+        "editability": {
+          "status": "pass",
+          "entity_types": [
+            "INSERT",
+            "LWPOLYLINE"
+          ],
+          "geometry_is_layered": true
+        },
+        "cleanliness": {
+          "status": "pass",
+          "has_hatch": false,
+          "has_text": false,
+          "visual_review_required": true
+        },
+        "entities": 23,
+        "review_page": "A1_apartment-review.html",
+        "mode": "building",
+        "intent": "reconstruct",
+        "input_route": "direct"
+      }
+    },
+    {
+      "case_id": "B1_section_semantic",
+      "category": "B_section",
+      "title": "建筑剖面图：多层墙板柱梯+1:1标定",
+      "mode": "section",
+      "input_route": "direct",
+      "returncode": 1,
+      "elapsed_ms": 436.26,
+      "stderr": "Traceback (most recent call last):\n  File \"/data/code/cad-agent-studio/vendor/image-to-cad-skill/skills/image-to-cad/scripts/convert.py\", line 321, in <module>\n    main()\n  File \"/data/code/cad-agent-studio/vendor/image-to-cad-skill/skills/image-to-cad/scripts/convert.py\", line 307, in main\n    report = export_drawing(args, out)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/data/code/cad-agent-studio/vendor/image-to-cad-skill/skills/image-to-cad/scripts/convert.py\", line 86, in export_drawing\n    saved = write_preview(\n            ^^^^^^^^^^^^^^\n  File \"/data/code/cad-agent-studio/vendor/image-to-cad-skill/skills/image-to-cad/scripts/review_page.py\", line 94, in write_section_review\n    preview = backend.get_pixmap_bytes(\n              ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/data/code/cad-agent-studio/.venv/lib/python3.11/site-packages/ezdxf/addons/drawing/pymupdf.py\", line 154, in get_pixmap_bytes\n    backend = self.get_replay(page, settings=settings, render_box=render_box)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/data/code/cad-agent-studio/.venv/lib/python3.11/site-packages/ezdxf/addons/drawing/pymupdf.py\", line 105, in get_replay\n    backend = self.make_backend(page, settings)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/data/code/cad-agent-studio/.venv/lib/python3.11/site-packages/ezdxf/addons/drawing/pymupdf.py\", line 167, in make_backend\n    return PyMuPdfRenderBackend(page, settings)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/data/code/cad-agent-studio/.venv/lib/python3.11/site-packages/ezdxf/addons/drawing/pymupdf.py\", line 196, in __init__\n    is_pymupdf_installed\nAssertionError: Python module PyMuPDF is required: https://pypi.org/project/PyMuPDF/",
+      "dxf_generated": false,
+      "audit_errors": null,
+      "audit_fixes": null,
+      "entity_count": 0,
+      "entity_types": {},
+      "layers": {},
+      "preview_generated": false,
+      "report_summary": {}
+    },
+    {
+      "case_id": "C1_garden",
+      "category": "C_landscape",
+      "title": "景观平面图：自由曲线步道/水池/亭子",
+      "mode": "landscape",
+      "input_route": "direct",
+      "returncode": 0,
+      "elapsed_ms": 495.58,
+      "stderr": "",
+      "dxf_generated": true,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entity_count": 8,
+      "entity_types": {
+        "LWPOLYLINE": 2,
+        "SPLINE": 6
+      },
+      "layers": {
+        "L-SITE-EDGE": 1,
+        "L-WALK": 2,
+        "L-ZONE": 1,
+        "L-FORM": 1,
+        "L-PAVILION": 1,
+        "L-AUX": 2
+      },
+      "preview_generated": true,
+      "report_summary": {
+        "relationship": {
+          "status": "not_assessed",
+          "hosted_openings": []
+        },
+        "geometry": {
+          "status": "pass",
+          "dxf_audit_errors": 0
+        },
+        "editability": {
+          "status": "pass",
+          "entity_types": [
+            "LWPOLYLINE",
+            "SPLINE"
+          ],
+          "geometry_is_layered": true
+        },
+        "cleanliness": {
+          "status": "pass",
+          "has_hatch": false,
+          "has_text": false,
+          "visual_review_required": true
+        },
+        "entities": 8,
+        "source_sha256": "ac60d1e075a2a833d070ad848b0d21016f107b51d142826c12f6553041766b7a",
+        "review_page": "C1_garden-review.html",
+        "units": "uncalibrated raster pixels",
+        "mode": "landscape",
+        "intent": "reconstruct",
+        "input_route": "direct"
+      }
+    },
+    {
+      "case_id": "D1_pen_lines",
+      "category": "D_linework",
+      "title": "干净线稿：建筑透视可编辑笔画",
+      "mode": "pen",
+      "input_route": "direct",
+      "returncode": 0,
+      "elapsed_ms": 411.65,
+      "stderr": "",
+      "dxf_generated": true,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entity_count": 7,
+      "entity_types": {
+        "LWPOLYLINE": 4,
+        "SPLINE": 2,
+        "LINE": 1
+      },
+      "layers": {
+        "P-OUTLINE": 2,
+        "P-FRAME": 1,
+        "P-ENTRANCE": 1,
+        "P-PANEL": 2,
+        "P-CONTEXT": 1
+      },
+      "preview_generated": true,
+      "report_summary": {
+        "representation": "lines",
+        "entities": 7,
+        "layers": {
+          "P-OUTLINE": 2,
+          "P-FRAME": 1,
+          "P-ENTRANCE": 1,
+          "P-PANEL": 2,
+          "P-CONTEXT": 1
+        },
+        "relationship": {
+          "status": "not_assessed"
+        },
+        "geometry": {
+          "status": "pass",
+          "dxf_audit_errors": 0
+        },
+        "editability": {
+          "status": "pass",
+          "editable_entity_ratio": 1.0,
+          "entity_types": {
+            "LWPOLYLINE": 4,
+            "SPLINE": 2,
+            "LINE": 1
+          }
+        },
+        "cleanliness": {
+          "has_hatch": false,
+          "visual_review_required": true
+        },
+        "review_page": "review.html",
+        "frame_px": [
+          480,
+          320
+        ],
+        "source_sha256": "270453218678044930647c60d1eb1b509a5ac2948a86d6945d8890215b13b112",
+        "interpretation": "human",
+        "out_of_scope": [],
+        "unresolved_questions": [],
+        "units": "uncalibrated raster pixels",
+        "mode": "pen",
+        "intent": "trace",
+        "input_route": "direct"
+      }
+    },
+    {
+      "case_id": "D2_tilted_linework",
+      "category": "D_linework",
+      "title": "轻度倾斜线稿：自动矢量化提取",
+      "mode": "section",
+      "input_route": "linework",
+      "returncode": 0,
+      "elapsed_ms": 407.97,
+      "stderr": "",
+      "dxf_generated": true,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entity_count": 6,
+      "entity_types": {
+        "LWPOLYLINE": 6
+      },
+      "layers": {
+        "S-LINEWORK": 6
+      },
+      "preview_generated": true,
+      "report_summary": {
+        "component_counts": {
+          "linework": 1
+        },
+        "relationship": {
+          "connections": [],
+          "hosted_openings": [],
+          "unresolved_components": [],
+          "ramps": {},
+          "undeclared_ramp_endpoints": [],
+          "distance_tolerance_px": 0.64,
+          "status": "not_assessed"
+        },
+        "geometry": {
+          "segments": 76,
+          "duplicate_edges_on_same_layer": 0,
+          "short_segments": 0,
+          "short_threshold_px": 0.32,
+          "invalid_closed_outlines": 0,
+          "closed_outlines": 0,
+          "overlapping_solids_on_same_layer": [],
+          "applied_operations": 0,
+          "status": "pass"
+        },
+        "regularization_px": {
+          "tolerance": 0.32,
+          "gap": 0.0,
+          "relationship": 0.64
+        },
+        "presentation_layers": [],
+        "regularization_changes": [],
+        "out_of_scope": [],
+        "unresolved_questions": [
+          "Classify important components and verify openings, junctions and stair treads in the source."
+        ],
+        "interpretation": "automatic_linework",
+        "limitations": [
+          "Connections are checked only where declared. Source fidelity and full spatial continuity need visual review.",
+          "Coordinates use uncalibrated raster pixels. No survey dimensions are inferred.",
+          "Raster extraction produces unclassified linework; building semantics require interpretation."
+        ],
+        "architectural_audit": {
+          "dangling_seen_endpoints": [],
+          "floating_solids": [],
+          "status": "pass"
+        },
+        "editability": {
+          "status": "pass",
+          "component_ids": 1,
+          "editable_entity_ratio": 1.0,
+          "entity_types": {
+            "LWPOLYLINE": 6
+          },
+          "layers": {
+            "S-LINEWORK": 6
+          },
+          "presentation_entities_by_layer": {}
+        },
+        "cleanliness": {
+          "status": "needs_review",
+          "hatch_entities": 0,
+          "text_entities": 0,
+          "unclassified_linework": true,
+          "visual_review_required": true
+        },
+        "linework_extraction": {
+          "otsu_threshold": 156.0,
+          "foreground_bounds": [
+            67,
+            56,
+            414,
+            265
+          ],
+          "skeleton_pixels": 1445,
+          "simplification_tolerance_px": 0.5,
+          "discarded_short_paths": 0,
+          "minimum_path_length_px": 2.0,
+          "paths_before_cleanup": 6,
+          "paths": 6,
+          "gap_joining": false
+        },
+        "entities": 6,
+        "source_sha256": "58d60d1e5bd40101c728a4ae7b4e7d8f2a7baace099a12998974649900acb8d0",
+        "review_page": "review.html",
+        "units": "uncalibrated raster pixels",
+        "mode": "section",
+        "intent": "reconstruct",
+        "input_route": "linework"
+      }
+    },
+    {
+      "case_id": "E1_colored_plan",
+      "category": "E_interference",
+      "title": "干扰型平面：彩色填充/网格纹理/阴影/文字干扰",
+      "mode": "building",
+      "input_route": "direct",
+      "returncode": 0,
+      "elapsed_ms": 814.66,
+      "stderr": "",
+      "dxf_generated": true,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entity_count": 23,
+      "entity_types": {
+        "LWPOLYLINE": 10,
+        "INSERT": 13
+      },
+      "layers": {
+        "A-WALL": 10,
+        "A-DOOR": 4,
+        "A-WINDOW": 7,
+        "A-GARAGE-DOOR": 1,
+        "A-OPENING-REVIEW": 1
+      },
+      "preview_generated": true,
+      "report_summary": {
+        "scope": "one visually interpreted local layout; not an automatic image-to-CAD recognizer",
+        "source_sha256": "135315bb5ed91f2a4d8f0636e59f6d0525d305800faac7076337ec54348d4b1a",
+        "crop_xyxy": [
+          0,
+          0,
+          960,
+          640
+        ],
+        "units": "uncalibrated original-image pixels; x right, CAD y up",
+        "wall_objects": 8,
+        "stairs": 0,
+        "clear_swing_doors": 4,
+        "clear_windows": 7,
+        "unresolved_door_panels": 1,
+        "entity_types": {
+          "LWPOLYLINE": 10,
+          "INSERT": 13
+        },
+        "layers": {
+          "A-WALL": 10,
+          "A-DOOR": 4,
+          "A-WINDOW": 7,
+          "A-GARAGE-DOOR": 1,
+          "A-OPENING-REVIEW": 1
+        },
+        "native_audit_errors": 0,
+        "duplicate_wall_segments": 0,
+        "wall_readback_hausdorff_px": 0.0,
+        "opening_checks": [
+          {
+            "id": "front-door",
+            "kind": "door",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "north-window-1",
+            "kind": "window",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "north-window-2",
+            "kind": "window",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "north-window-3",
+            "kind": "window",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "west-window-1",
+            "kind": "window",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "west-window-2",
+            "kind": "window",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "east-window-1",
+            "kind": "window",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "east-window-2",
+            "kind": "window",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "spine-door",
+            "kind": "door",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "east-wing-door",
+            "kind": "door",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "east-split-door",
+            "kind": "door",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "west-passage",
+            "kind": "passage",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "garage",
+            "kind": "garage",
+            "remaining_wall_area_px2": 0.0
+          },
+          {
+            "id": "unclear-panel",
+            "kind": "unresolved",
+            "remaining_wall_area_px2": 0.0
+          }
+        ],
+        "needs_confirmation": [
+          {
+            "id": "unclear-panel",
+            "wall": "east-split",
+            "offset": 60,
+            "length": 40,
+            "kind": "unresolved",
+            "certainty": "needs_confirmation",
+            "panel": [
+              [
+                660,
+                360
+              ],
+              [
+                660,
+                400
+              ]
+            ]
+          }
+        ],
+        "assumptions": [
+          "All walls are drawn as straight axes with a uniform pixel thickness",
+          "Doors open a full 90 degrees and use one hinge side",
+          "Repeated windows share the same three-line symbol"
+        ],
+        "out_of_scope": [
+          "Furniture, fixtures, text, dimensions and hatching are outside this demo"
+        ],
+        "relationship": {
+          "status": "needs_review",
+          "hosted_openings": [
+            {
+              "id": "front-door",
+              "kind": "door",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "north-window-1",
+              "kind": "window",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "north-window-2",
+              "kind": "window",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "north-window-3",
+              "kind": "window",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "west-window-1",
+              "kind": "window",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "west-window-2",
+              "kind": "window",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "east-window-1",
+              "kind": "window",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "east-window-2",
+              "kind": "window",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "spine-door",
+              "kind": "door",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "east-wing-door",
+              "kind": "door",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "east-split-door",
+              "kind": "door",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "west-passage",
+              "kind": "passage",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "garage",
+              "kind": "garage",
+              "remaining_wall_area_px2": 0.0
+            },
+            {
+              "id": "unclear-panel",
+              "kind": "unresolved",
+              "remaining_wall_area_px2": 0.0
+            }
+          ]
+        },
+        "geometry": {
+          "status": "pass",
+          "dxf_audit_errors": 0
+        },
+        "editability": {
+          "status": "pass",
+          "entity_types": [
+            "INSERT",
+            "LWPOLYLINE"
+          ],
+          "geometry_is_layered": true
+        },
+        "cleanliness": {
+          "status": "pass",
+          "has_hatch": false,
+          "has_text": false,
+          "visual_review_required": true
+        },
+        "entities": 23,
+        "review_page": "E1_colored_plan-review.html",
+        "mode": "building",
+        "intent": "reconstruct",
+        "input_route": "direct"
+      }
+    },
+    {
+      "case_id": "E2_hatched_section",
+      "category": "E_interference",
+      "title": "干扰型剖面：土方斜线/填充/文字下自动线稿提取",
+      "mode": "section",
+      "input_route": "linework",
+      "returncode": 0,
+      "elapsed_ms": 419.39,
+      "stderr": "",
+      "dxf_generated": true,
+      "audit_errors": 0,
+      "audit_fixes": 0,
+      "entity_count": 27,
+      "entity_types": {
+        "LWPOLYLINE": 14,
+        "LINE": 13
+      },
+      "layers": {
+        "S-LINEWORK": 27
+      },
+      "preview_generated": true,
+      "report_summary": {
+        "component_counts": {
+          "linework": 1
+        },
+        "relationship": {
+          "connections": [],
+          "hosted_openings": [],
+          "unresolved_components": [],
+          "ramps": {},
+          "undeclared_ramp_endpoints": [],
+          "distance_tolerance_px": 0.84,
+          "status": "not_assessed"
+        },
+        "geometry": {
+          "segments": 66,
+          "duplicate_edges_on_same_layer": 0,
+          "short_segments": 0,
+          "short_threshold_px": 0.42,
+          "invalid_closed_outlines": 0,
+          "closed_outlines": 0,
+          "overlapping_solids_on_same_layer": [],
+          "applied_operations": 0,
+          "status": "pass"
+        },
+        "regularization_px": {
+          "tolerance": 0.42,
+          "gap": 0.0,
+          "relationship": 0.84
+        },
+        "presentation_layers": [],
+        "regularization_changes": [],
+        "out_of_scope": [],
+        "unresolved_questions": [
+          "Classify important components and verify openings, junctions and stair treads in the source."
+        ],
+        "interpretation": "automatic_linework",
+        "limitations": [
+          "Connections are checked only where declared. Source fidelity and full spatial continuity need visual review.",
+          "Coordinates use uncalibrated raster pixels. No survey dimensions are inferred.",
+          "Raster extraction produces unclassified linework; building semantics require interpretation."
+        ],
+        "architectural_audit": {
+          "dangling_seen_endpoints": [],
+          "floating_solids": [],
+          "status": "pass"
+        },
+        "editability": {
+          "status": "pass",
+          "component_ids": 1,
+          "editable_entity_ratio": 1.0,
+          "entity_types": {
+            "LWPOLYLINE": 14,
+            "LINE": 13
+          },
+          "layers": {
+            "S-LINEWORK": 27
+          },
+          "presentation_entities_by_layer": {}
+        },
+        "cleanliness": {
+          "status": "needs_review",
+          "hatch_entities": 0,
+          "text_entities": 0,
+          "unclassified_linework": true,
+          "visual_review_required": true
+        },
+        "linework_extraction": {
+          "otsu_threshold": 40.0,
+          "foreground_bounds": [
+            15,
+            74,
+            621,
+            351
+          ],
+          "skeleton_pixels": 4573,
+          "simplification_tolerance_px": 0.5,
+          "discarded_short_paths": 0,
+          "minimum_path_length_px": 2.0,
+          "paths_before_cleanup": 36,
+          "paths": 27,
+          "gap_joining": false
+        },
+        "entities": 27,
+        "source_sha256": "82b9cf11b3bb5a0d715cc928dc409607e66fa25bcf41b25e70b2d172fd23f2af",
+        "review_page": "review.html",
+        "units": "uncalibrated raster pixels",
+        "mode": "section",
+        "intent": "reconstruct",
+        "input_route": "linework"
+      }
+    }
+  ]
+}

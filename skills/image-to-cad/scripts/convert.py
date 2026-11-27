@@ -222,7 +222,7 @@ def export_pen_lines(args, out, approved_hash):
 
 
 def drawing_arguments(parser, args):
-    if args.mode == 'prepare':
+    if args.mode in ('prepare', 'evaluate', 'preflight'):
         return
     expected = 'trace' if args.mode == 'pen' else 'reconstruct'
     if args.intent and args.intent != expected:
@@ -257,6 +257,22 @@ def main():
     prepare.add_argument('--page', type=int, default=1)
     prepare.add_argument('--dpi', type=int, default=200)
     prepare.add_argument('--output', type=Path, required=True)
+    preflight_cmd = commands.add_parser('preflight', help='Inspect input image quality, skew, clutter, and route recommendation')
+    preflight_cmd.add_argument('--source', type=Path, required=True)
+    preflight_cmd.add_argument('--drawing-type', default='auto')
+    preflight_cmd.add_argument('--profile', default='general')
+    preflight_cmd.add_argument('--layout', type=Path)
+    preflight_cmd.add_argument('--output', type=Path, required=True)
+    evaluate = commands.add_parser('evaluate', help='Evaluate an existing DXF against source image and write quality-report.json')
+    evaluate.add_argument('--dxf', type=Path, required=True)
+    evaluate.add_argument('--source', type=Path)
+    evaluate.add_argument('--drawing-type', default='unknown')
+    evaluate.add_argument('--route', default='standalone')
+    evaluate.add_argument('--layout', type=Path)
+    evaluate.add_argument('--report', type=Path)
+    evaluate.add_argument('--comparison-dir', type=Path)
+    evaluate.add_argument('--registration', choices=('auto', 'identity', 'similarity', 'homography'), default='auto')
+    evaluate.add_argument('--output', type=Path, required=True)
     for mode in ('building', 'landscape', 'section', 'pen'):
         command = commands.add_parser(mode)
         command.add_argument('--source', type=Path, required=mode != 'pen')
@@ -274,10 +290,46 @@ def main():
                              help='The user explicitly approved this exact simplified image')
         command.add_argument('--approved-sha256',
                              help='Optionally pin the approved image bytes to a SHA-256 digest')
+        command.add_argument('--quality-report', action='store_true',
+                             help='Emit standardized quality-report.json and P0 comparison artifacts')
+        command.add_argument('--repair', action='store_true',
+                             help='Run bounded local repair loop (up to 3 rounds) with historical best rollback')
+        command.add_argument('--max-repairs', type=int, default=3)
         command.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
 
     drawing_arguments(parser, args)
+    if args.mode == 'preflight':
+        from preflight import run_preflight
+
+        layout_data = json.loads(args.layout.read_text(encoding='utf-8')) if args.layout else None
+        rep = run_preflight(
+            args.source.resolve(),
+            drawing_type=args.drawing_type,
+            profile=args.profile,
+            layout_data=layout_data,
+            output_path=args.output.resolve(),
+        )
+        print(json.dumps({'recommended_route': rep['recommended_route'], 'blocking_issues': len(rep['blocking_issues'])}, ensure_ascii=False))
+        return
+    if args.mode == 'evaluate':
+        from quality_report import build_quality_report
+
+        layout_data = json.loads(args.layout.read_text(encoding='utf-8')) if args.layout else {}
+        route_report = json.loads(args.report.read_text(encoding='utf-8')) if args.report else {}
+        res = build_quality_report(
+            dxf_path=args.dxf.resolve(),
+            drawing_type=args.drawing_type,
+            conversion_route=args.route,
+            source_image_path=args.source.resolve() if args.source else None,
+            comparison_dir=args.comparison_dir.resolve() if args.comparison_dir else None,
+            route_report=route_report,
+            layout_data=layout_data,
+            registration_mode=args.registration,
+            output_path=args.output.resolve(),
+        )
+        print(json.dumps({'status': res['status'], 'issues': len(res['issues']), 'output': str(args.output)}, ensure_ascii=False))
+        return
     if args.output.exists():
         parser.error(f'Output already exists: {args.output}')
     if args.mode == 'prepare':
@@ -310,6 +362,45 @@ def main():
         report.setdefault('units', 'uncalibrated raster pixels')
         report.update(mode=args.mode, intent=args.intent, input_route=args.input_route)
         (out / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+        if getattr(args, 'quality_report', False) or getattr(args, 'repair', False):
+            from review_page import attach_quality_report_to_html
+
+            out_layout = json.loads((out / 'layout.json').read_text(encoding='utf-8')) if (out / 'layout.json').is_file() else {}
+            src_img = args.source.resolve() if getattr(args, 'source', None) else None
+            if getattr(args, 'repair', False):
+                from repair_loop import run_repair_loop
+
+                rep_res = run_repair_loop(
+                    dxf_path=out / 'redrawn.dxf',
+                    work_dir=Path(scratch) / 'repair',
+                    drawing_type=args.mode,
+                    conversion_route=f"{args.mode}/{args.input_route or 'direct'}",
+                    source_image_path=src_img,
+                    route_report=report,
+                    layout_data=out_layout,
+                    max_repairs=max(0, int(getattr(args, 'max_repairs', 3))),
+                )
+                qr_data = rep_res['quality_report']
+                best_comp = Path(scratch) / 'repair' / 'best_comparison'
+                if best_comp.is_dir():
+                    shutil.copytree(best_comp, out / 'comparison', dirs_exist_ok=True)
+                (out / 'quality-report.json').write_text(json.dumps(qr_data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+            else:
+                from quality_report import build_quality_report
+
+                qr_data = build_quality_report(
+                    dxf_path=out / 'redrawn.dxf',
+                    drawing_type=args.mode,
+                    conversion_route=f"{args.mode}/{args.input_route or 'direct'}",
+                    source_image_path=src_img,
+                    comparison_dir=out / 'comparison',
+                    route_report=report,
+                    layout_data=out_layout,
+                    output_path=out / 'quality-report.json',
+                )
+            frame_box = out_layout.get('frame') or out_layout.get('crop_xyxy')
+            if frame_box and len(frame_box) == 4:
+                attach_quality_report_to_html(out / 'review.html', qr_data, out / 'comparison', frame_box)
         if args.output.exists():
             parser.error(f'Output already exists: {args.output}')
         out.rename(args.output)

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Image-to-CAD Preflight Report V1.0",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "drawing_type",
+    "input_quality",
+    "detected_issues",
+    "scale_evidence",
+    "recommended_route",
+    "preprocessing_required",
+    "warnings",
+    "blocking_issues"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "drawing_type": { "type": "string" },
+    "input_quality": { "type": "object" },
+    "detected_issues": { "type": "array", "items": { "type": "string" } },
+    "scale_evidence": { "type": "object" },
+    "recommended_route": { "type": "string" },
+    "preprocessing_required": { "type": "array", "items": { "type": "string" } },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "blocking_issues": { "type": "array", "items": { "type": "string" } }
+  }
+}
