@@ -9,7 +9,7 @@ import cv2
 import ezdxf
 import numpy as np
 from shapely import union_all
-from shapely.geometry import LineString, Polygon, box
+from shapely.geometry import LineString, Point, Polygon, box
 
 from preview_primitives import render
 
@@ -27,6 +27,83 @@ def wall_frame(wall):
     if length<=0 or wall['width']<=0:raise ValueError('Invalid wall')
     u=delta/length;n=np.array([-u[1],u[0]])
     return a,u,n,length
+
+
+def _line_intersection_2d(a0, a1, b0, b1):
+    denom = (a0[0] - a1[0]) * (b0[1] - b1[1]) - (a0[1] - a1[1]) * (b0[0] - b1[0])
+    if abs(denom) <= 1e-9:
+        return None
+    det1 = a0[0] * a1[1] - a0[1] * a1[0]
+    det2 = b0[0] * b1[1] - b0[1] * b1[0]
+    return (
+        float((det1 * (b0[0] - b1[0]) - (a0[0] - a1[0]) * det2) / denom),
+        float((det1 * (b0[1] - b1[1]) - (a0[1] - a1[1]) * det2) / denom),
+    )
+
+
+def _strip_intersection_patch(j_pt, n1, h1, n2, h2):
+    """Exact miter/butt quadrilateral where two non-parallel wall strips meet."""
+    det = float(n1[0] * n2[1] - n1[1] * n2[0])
+    if abs(det) <= 0.12:
+        return None
+    jx, jy = j_pt
+    corners = []
+    for s1, s2 in ((-1.0, -1.0), (-1.0, 1.0), (1.0, 1.0), (1.0, -1.0)):
+        dx = (s1 * h1 * n2[1] - s2 * h2 * n1[1]) / det
+        dy = (n1[0] * s2 * h2 - n2[0] * s1 * h1) / det
+        corners.append((jx + dx, jy + dy))
+    poly = Polygon(corners)
+    if not poly.is_valid:
+        poly = poly.buffer(0)
+    if poly.is_empty or poly.area <= 1e-6:
+        return None
+    return poly.intersection(Point(jx, jy).buffer(4.5 * max(h1, h2)))
+
+
+def _miter_corner_patches(wall_list):
+    """Fill missing corner notches at abutting L-corners, T-junctions, and oblique bends."""
+    infos = []
+    for wall in wall_list:
+        a, u, n, length = wall_frame(wall)
+        b = a + u * length
+        infos.append(((float(a[0]), float(a[1])), (float(b[0]), float(b[1])), u, n, length, float(wall['width']) / 2.0))
+    patches = []
+    for i, wi in enumerate(infos):
+        ai, bi, ui, ni, li, hi = wi
+        for wj in infos[i + 1:]:
+            aj, bj, uj, nj, lj, hj = wj
+            if abs(float(ni[0] * nj[1] - ni[1] * nj[0])) <= 0.12:
+                continue
+            j_pt = _line_intersection_2d(ai, bi, aj, bj)
+            if j_pt is None:
+                continue
+            max_h = max(hi, hj)
+            l_matched = False
+            for ep_i in (ai, bi):
+                for ep_j in (aj, bj):
+                    if math.dist(ep_i, ep_j) <= (hi + hj) * 1.15 and math.dist(j_pt, ep_i) <= 3.5 * max_h and math.dist(j_pt, ep_j) <= 3.5 * max_h:
+                        patch = _strip_intersection_patch(j_pt, ni, hi, nj, hj)
+                        if patch is not None:
+                            patches.append(patch)
+                        l_matched = True
+                        break
+                if l_matched:
+                    break
+            if l_matched:
+                continue
+            for term, host in ((wi, wj), (wj, wi)):
+                ta, tb, _, tn, _, th = term
+                ha, _, hu, hn, hl, hh = host
+                for ep in (ta, tb):
+                    vx, vy = ep[0] - ha[0], ep[1] - ha[1]
+                    proj = vx * hu[0] + vy * hu[1]
+                    perp = abs(vx * hn[0] + vy * hn[1])
+                    if hh * 0.2 <= proj <= hl - hh * 0.2 and perp <= hh + min(1.5, 0.5 * th) and math.dist(j_pt, ep) <= 3.5 * max_h:
+                        patch = _strip_intersection_patch(j_pt, tn, th, hn, hh)
+                        if patch is not None:
+                            patches.append(patch)
+                        break
+    return patches
 
 def read_native(path,origin,height):
     """Preview geometry comes from actual DXF, including native ARC sampling."""
@@ -60,6 +137,7 @@ def compile_layout(model,out):
     walls={x['id']:x for x in model['walls']}
     if len(walls)!=len(model['walls']):raise ValueError('Duplicate wall IDs')
     solids=[LineString(x['axis']).buffer(x['width']/2,cap_style='flat',join_style='mitre') for x in walls.values()]
+    solids.extend(_miter_corner_patches(list(walls.values())))
     original=union_all(solids).intersection(clip);cuts=[];frames={}
     for opening in model['openings']:
         wall=walls[opening['wall']];a,u,n,length=wall_frame(wall)
