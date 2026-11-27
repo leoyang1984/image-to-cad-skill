@@ -15,10 +15,11 @@ def data_uri(path, media_type):
 
 def write_overlay_page(out, frame, *, source_path, simplified_path, dxf, labels, title,
                        views, filename, download_name=None, focus=None,
-                       stroke_widths=None, vector_preview=False, source_label='原图'):
+                       stroke_widths=None, vector_preview=False, source_label='原图',
+                       calibration=None):
     left, top, right, bottom = frame
     width, height = right-left, bottom-top
-    doc, paths = read_native(dxf, (left, top), bottom)
+    doc, paths = read_native(dxf, (left, top), bottom, calibration=calibration)
     groups = {}
     for path in paths:
         groups.setdefault(path['layer'], []).append(path)

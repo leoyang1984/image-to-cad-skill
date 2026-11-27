@@ -8,9 +8,133 @@ from typing import Any, Callable, Iterable
 
 import cv2
 import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 from scipy.optimize import minimize
 
 from dxf_readback import DEFAULT_ANNOTATION_EXCLUDE_LAYERS, render_eval_mask
+
+
+_CJK_FONT_CANDIDATES = (
+    "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/google-noto-cjk/NotoSansCJKsc-Regular.otf",
+)
+_ASCII_FONT_CANDIDATES = (
+    "/usr/share/fonts/TTF/DejaVuSans.ttf",
+    "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+    "/System/Library/Fonts/Helvetica.ttc",
+)
+
+
+def _select_font(size: int) -> tuple[ImageFont.ImageFont | ImageFont.FreeTypeFont, bool]:
+    for path in _CJK_FONT_CANDIDATES:
+        if Path(path).is_file():
+            try:
+                return ImageFont.truetype(path, size), True
+            except OSError:
+                continue
+    for path in _ASCII_FONT_CANDIDATES:
+        if Path(path).is_file():
+            try:
+                return ImageFont.truetype(path, size), False
+            except OSError:
+                continue
+    return ImageFont.load_default(), False
+
+
+def render_top_bottom_comparison(
+    source_bgr: np.ndarray,
+    preview_bgr: np.ndarray,
+    out_path: Path,
+    *,
+    top_label: str | None = None,
+    bottom_label: str | None = None,
+    footer_text: str | None = None,
+    max_width: int = 2400,
+) -> Path:
+    """Render a 1:1 horizontally aligned vertical comparison image (top: original, bottom: CAD)."""
+    src_rgb = cv2.cvtColor(source_bgr, cv2.COLOR_BGR2RGB)
+    cad_rgb = cv2.cvtColor(preview_bgr, cv2.COLOR_BGR2RGB)
+    src_pil = Image.fromarray(src_rgb)
+    cad_pil = Image.fromarray(cad_rgb)
+
+    target_w = min(max_width, max(src_pil.width, cad_pil.width))
+    src_h = max(1, round(src_pil.height * target_w / max(1, src_pil.width)))
+    cad_h = max(1, round(cad_pil.height * target_w / max(1, cad_pil.width)))
+    src_rs = src_pil.resize((target_w, src_h), Image.Resampling.LANCZOS)
+    cad_rs = cad_pil.resize((target_w, cad_h), Image.Resampling.LANCZOS)
+
+    font_hdr, has_cjk = _select_font(20)
+    font_foot, _ = _select_font(16)
+    pad_x = 32
+    top_bar_h = 50
+    mid_bar_h = 56
+    foot_h = 40 if footer_text else 20
+
+    t_label = top_label or (f"原图（{src_pil.width}x{src_pil.height}）" if has_cjk else f"ORIGINAL SOURCE ({src_pil.width}x{src_pil.height})")
+    b_label = bottom_label or ("识别重构 CAD 预览" if has_cjk else "RECOGNIZED CAD PREVIEW")
+    if not has_cjk:
+        if top_label and any(ord(c) > 127 for c in top_label):
+            t_label = f"ORIGINAL SOURCE ({src_pil.width}x{src_pil.height})"
+        if bottom_label and any(ord(c) > 127 for c in bottom_label):
+            b_label = "RECOGNIZED CAD PREVIEW"
+        if footer_text and any(ord(c) > 127 for c in footer_text):
+            footer_text = None
+
+    canvas_w = target_w + 2 * pad_x
+    canvas_h = top_bar_h + src_h + mid_bar_h + cad_h + foot_h
+    canvas = Image.new("RGB", (canvas_w, canvas_h), (248, 249, 251))
+    draw = ImageDraw.Draw(canvas)
+
+    draw.rectangle([0, 0, canvas_w, top_bar_h], fill=(32, 38, 46))
+    draw.text((pad_x, 12), t_label, fill=(245, 247, 250), font=font_hdr)
+    canvas.paste(src_rs, (pad_x, top_bar_h))
+    draw.rectangle([pad_x - 1, top_bar_h - 1, pad_x + target_w, top_bar_h + src_h], outline=(205, 210, 218), width=2)
+
+    y_mid = top_bar_h + src_h
+    draw.rectangle([0, y_mid, canvas_w, y_mid + mid_bar_h], fill=(238, 242, 246))
+    draw.line([(0, y_mid + 1), (canvas_w, y_mid + 1)], fill=(180, 190, 204), width=2)
+    draw.text((pad_x, y_mid + 16), b_label, fill=(24, 32, 42), font=font_hdr)
+
+    y_bot = y_mid + mid_bar_h
+    canvas.paste(cad_rs, (pad_x, y_bot))
+    draw.rectangle([pad_x - 1, y_bot - 1, pad_x + target_w, y_bot + cad_h], outline=(205, 210, 218), width=2)
+
+    if footer_text:
+        draw.text((pad_x, y_bot + cad_h + 10), footer_text, fill=(90, 98, 110), font=font_foot)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out_path, quality=95)
+    return out_path
+
+
+def render_grid_reference(
+    source_bgr: np.ndarray,
+    out_path: Path,
+    *,
+    step_px: int = 50,
+    major_step_px: int = 100,
+) -> Path:
+    """Save a coordinate-labeled grid overlay on top of source_bgr for screenshot-guided refinement."""
+    h, w = source_bgr.shape[:2]
+    grid = source_bgr.copy()
+    for x in range(0, w, max(10, step_px)):
+        is_major = x % major_step_px == 0
+        col = (255, 190, 120) if is_major else (238, 228, 215)
+        cv2.line(grid, (x, 0), (x, h - 1), col, 1)
+        if is_major:
+            cv2.putText(grid, str(x), (x + 2, 14), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (200, 60, 0), 1, cv2.LINE_AA)
+            cv2.putText(grid, str(x), (x + 2, h - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (200, 60, 0), 1, cv2.LINE_AA)
+    for y in range(0, h, max(10, step_px)):
+        is_major = y % major_step_px == 0
+        col = (255, 190, 120) if is_major else (238, 228, 215)
+        cv2.line(grid, (0, y), (w - 1, y), col, 1)
+        if is_major:
+            cv2.putText(grid, str(y), (3, y + 13), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (200, 60, 0), 1, cv2.LINE_AA)
+            cv2.putText(grid, str(y), (max(3, w - 34), y + 13), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (200, 60, 0), 1, cv2.LINE_AA)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(out_path), grid)
+    return out_path
 
 
 def extract_target_linework(
@@ -390,8 +514,21 @@ def _render_visual_bundle(
     heat_path = out_dir / "comparison-heatmap.png"
     cv2.imwrite(str(heat_path), heat_canvas)
 
+    # 5. Top-bottom 1:1 horizontally aligned visual comparison
+    tb_path = out_dir / "comparison-top-bottom.png"
+    f1_val = reg_metrics.get("edge_f1", "—")
+    prec_val = reg_metrics.get("edge_precision", "—")
+    chamfer_val = reg_metrics.get("chamfer_bidirectional_px", "—")
+    render_top_bottom_comparison(
+        source_bgr,
+        cad_bgr,
+        tb_path,
+        footer_text=f"1:1 Aligned | Edge Precision: {prec_val} | Edge F1: {f1_val} | Bidirectional Chamfer: {chamfer_val} px",
+    )
+
     artifacts = {
         "side_by_side_png": str(side_path),
+        "top_bottom_png": str(tb_path),
         "overlay_png": str(overlay_path),
         "diff_png": str(diff_path),
         "heatmap_png": str(heat_path),

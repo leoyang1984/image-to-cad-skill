@@ -12,6 +12,7 @@ from typing import Any
 import ezdxf
 from jsonschema import validate as jsonschema_validate
 
+from cad_cleanliness import PROTECTED_SHORT_LAYERS
 from dxf_readback import readback_dxf_entities
 from fidelity_eval import evaluate_dxf_fidelity
 
@@ -49,6 +50,9 @@ def _compute_geometry_and_stats(dxf_path: Path, *, short_tol: float = 0.5) -> tu
 
     for item in entities:
         eid = item.entity_id or item.handle
+        is_protected_short = (item.layer.upper() in PROTECTED_SHORT_LAYERS) or (
+            item.dxftype in {"ARC", "CIRCLE", "ELLIPSE", "SPLINE"}
+        )
         for poly in item.polylines:
             if any(not (math.isfinite(p[0]) and math.isfinite(p[1])) for p in poly):
                 invalid_entities.append(eid)
@@ -65,7 +69,7 @@ def _compute_geometry_and_stats(dxf_path: Path, *, short_tol: float = 0.5) -> tu
                 if d <= 1e-4:
                     zero_length_ids.append(eid)
                 else:
-                    if d < short_tol:
+                    if d < short_tol and not is_protected_short:
                         short_segment_ids.append(eid)
                     seg_seen[(item.layer, _canonical_seg(a, b))] += 1
             if poly_len <= 1e-4:
@@ -150,7 +154,8 @@ def build_quality_report(
     # 1. Scale evidence
     calibration = layout_data.get("calibration") or route_report.get("calibration")
     calibrated = bool(calibration and calibration.get("scale_per_px"))
-    geometry_metrics, entity_statistics, findings_list = _compute_geometry_and_stats(dxf_path)
+    eff_short_tol = round(0.5 * float(calibration["scale_per_px"]), 6) if calibrated else 0.5
+    geometry_metrics, entity_statistics, findings_list = _compute_geometry_and_stats(dxf_path, short_tol=eff_short_tol)
     raw_findings = findings_list[0]
     dxf_units_code = raw_findings["dxf_units_code"]
 
@@ -281,14 +286,24 @@ def build_quality_report(
             )
         else:
             if recall < 0.65 and reg_m.get("target_edge_pixels", 0) > 0:
+                declared_omissions = layout_data.get("omitted") or route_report.get("out_of_scope") or []
+                evidence: dict[str, Any] = {
+                    "edge_recall": recall,
+                    "top_region": fidelity["local_error_regions"][0] if fidelity["local_error_regions"] else None,
+                }
+                if declared_omissions:
+                    evidence["declared_omissions"] = list(declared_omissions)
+                # When non-CAD clutter (labels/hatching/dimensions) was explicitly omitted and precision is solid,
+                # record the warning cleanly without falsely blocking as REVIEW_REQUIRED.
+                needs_review = not (bool(declared_omissions) and precision >= 0.70 and recall >= 0.55)
                 add_issue(
                     "missing_source_edges",
                     "warning",
                     affected_region=top_region,
-                    evidence={"edge_recall": recall, "top_region": fidelity["local_error_regions"][0] if fidelity["local_error_regions"] else None},
+                    evidence=evidence,
                     suggested_action="Inspect red missing-edge regions in comparison-diff.png for omitted geometry.",
                     repairable=True,
-                    requires_human_review=True,
+                    requires_human_review=needs_review,
                 )
             if precision < 0.65 and reg_m.get("cad_edge_pixels", 0) > 0:
                 add_issue(

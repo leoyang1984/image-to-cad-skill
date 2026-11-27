@@ -30,6 +30,19 @@ def export_drawing(args, out):
         metadata = prepare_image(args.source, source)
         width, height = metadata['width'], metadata['height']
         frame = [0, 0, width, height]
+        if getattr(args, 'crop_xyxy', None):
+            img_full = cv2.imread(str(source))
+            if img_full is None:
+                raise ValueError(f'Could not read image: {args.source}')
+            fh, fw = img_full.shape[:2]
+            cx1, cy1, cx2, cy2 = [int(v) for v in args.crop_xyxy]
+            if not (0 <= cx1 < cx2 <= fw and 0 <= cy1 < cy2 <= fh):
+                raise ValueError('Invalid --crop-xyxy bounds')
+            cv2.imwrite(str(source), img_full[cy1:cy2, cx1:cx2])
+            width, height = cx2 - cx1, cy2 - cy1
+            frame = [0, 0, width, height]
+            metadata['width'], metadata['height'] = width, height
+            metadata['source_sha256'] = sha256(source.read_bytes()).hexdigest()
         simplified = simplified_meta = None
         if args.simplified:
             simplified = out / 'cleaned.png'
@@ -37,14 +50,30 @@ def export_drawing(args, out):
         extraction = None
         report, views = {}, {}
         write_preview = write_overlay_page
-        if args.mode == 'section':
+        if args.mode in ('section', 'linework'):
             from section import LAYERS as SECTION_LAYERS, compile_section
             from section_drafting import LAYERS as DRAFTING_LAYERS
 
             if model is None:
                 from linework import extract_linework
 
-                model, extraction = extract_linework(cv2.imread(str(source)), frame)
+                raster = cv2.imread(str(source))
+                if getattr(args, 'drop_speckle_px', 0) > 0:
+                    gray = cv2.cvtColor(raster, cv2.COLOR_BGR2GRAY)
+                    mask = (gray < int(getattr(args, 'ink_threshold', 170))).astype('uint8')
+                    import numpy as np
+
+                    num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+                    cleaned = np.full_like(gray, 255)
+                    min_area = int(args.drop_speckle_px)
+                    for idx in range(1, num_labels):
+                        area = int(stats[idx, cv2.CC_STAT_AREA])
+                        bw = int(stats[idx, cv2.CC_STAT_WIDTH])
+                        bh = int(stats[idx, cv2.CC_STAT_HEIGHT])
+                        if area >= min_area or max(bw, bh) >= max(4, min_area - 2):
+                            cleaned[labels == idx] = 0
+                    raster = cv2.cvtColor(cleaned, cv2.COLOR_GRAY2BGR)
+                model, extraction = extract_linework(raster, frame)
             if not isinstance(model, dict) or not isinstance(model.get('source_image', {}), dict):
                 raise ValueError('Section layout and source_image must be objects')
             prior_hash = model.get('source_image', {}).get('sha256')
@@ -54,7 +83,7 @@ def export_drawing(args, out):
             model.update(source_image={
                 'name': args.source.name, 'sha256': metadata['source_sha256'],
                 'coordinate_system': metadata['coordinate_system'],
-            }, input_route=args.input_route)
+            }, input_route=args.input_route or ('linework' if args.mode == 'linework' else None))
             if model.get('focus'):
                 x1, y1, x2, y2 = model['focus']
                 views['section-focus'] = ('放大剖面', f'{x1} {y1} {x2 - x1} {y2 - y1}')
@@ -62,7 +91,7 @@ def export_drawing(args, out):
                 write_preview = write_section_review
             labels = {layer: label for layer, (label, _, _) in DRAFTING_LAYERS.items()}
             labels.update({layer: label for layer, label, _ in SECTION_LAYERS.values()})
-            title = '建筑剖面叠合查看'
+            title = '光栅线稿矢量化查看' if args.mode == 'linework' else '建筑剖面叠合查看'
         elif args.mode == 'building':
             if model['crop_xyxy'] != frame:
                 raise ValueError('The layout frame must match the source image')
@@ -82,12 +111,15 @@ def export_drawing(args, out):
             write_landscape_dxf(model, out / 'redrawn.dxf')
             labels = {layer: label for layer, (label, _) in LAYERS.items()}
             title = '景观平面图叠合查看'
-        filename = 'review.html' if args.mode == 'section' else f'{args.output.name}-review.html'
+        filename = 'review.html' if args.mode in ('section', 'linework') else f'{args.output.name}-review.html'
+        preview_kwargs = {'calibration': model.get('calibration')} if (
+            write_preview is write_section_review or args.mode == 'building'
+        ) else {}
         saved = write_preview(
             out, frame, source_path=source, simplified_path=simplified,
             dxf=out / 'redrawn.dxf', labels=labels, title=title, views=views, filename=filename,
-            focus=model.get('focus') if args.mode == 'section' else None,
-            **({'calibration': model.get('calibration')} if write_preview is write_section_review else {}),
+            focus=model.get('focus') if args.mode in ('section', 'linework') else None,
+            **preview_kwargs,
         )
         if not len(saved.modelspace()) or cv2.imread(str(out / 'cad-preview.png')) is None:
             raise ValueError('The readback has no previewable entities')
@@ -95,7 +127,7 @@ def export_drawing(args, out):
         if audit.errors or audit.fixes:
             raise ValueError('DXF audit requires repair')
         report_file = out / 'report.json'
-        if args.mode == 'section':
+        if args.mode in ('section', 'linework'):
             from section import audit_section
 
             audit_section(saved, model, report)
@@ -224,6 +256,16 @@ def export_pen_lines(args, out, approved_hash):
 def drawing_arguments(parser, args):
     if args.mode in ('prepare', 'evaluate', 'preflight'):
         return
+    if args.mode == 'linework':
+        args.intent = args.intent or 'reconstruct'
+        args.input_route = 'linework'
+        args.simplified = None
+        args.approved = False
+        args.approved_sha256 = None
+        args.layout = None
+        if args.source and args.source.suffix.lower() == '.pdf':
+            parser.error('Run prepare with the desired PDF page and DPI, then use its PNG as --source')
+        return
     expected = 'trace' if args.mode == 'pen' else 'reconstruct'
     if args.intent and args.intent != expected:
         parser.error(f'{args.mode} supports --intent {expected}')
@@ -256,7 +298,19 @@ def main():
     prepare.add_argument('source', type=Path)
     prepare.add_argument('--page', type=int, default=1)
     prepare.add_argument('--dpi', type=int, default=200)
+    prepare.add_argument('--overwrite', action='store_true', help='Replace output file if it already exists')
     prepare.add_argument('--output', type=Path, required=True)
+    linework_cmd = commands.add_parser('linework', help='Extract unclassified CAD linework directly from an architectural drawing image')
+    linework_cmd.add_argument('--source', type=Path, required=True)
+    linework_cmd.add_argument('--crop-xyxy', nargs=4, type=int, metavar=('X1', 'Y1', 'X2', 'Y2'))
+    linework_cmd.add_argument('--drop-speckle-px', type=int, default=6)
+    linework_cmd.add_argument('--ink-threshold', type=int, default=170)
+    linework_cmd.add_argument('--intent', choices=('reconstruct', 'trace'))
+    linework_cmd.add_argument('--quality-report', action='store_true')
+    linework_cmd.add_argument('--repair', action='store_true')
+    linework_cmd.add_argument('--max-repairs', type=int, default=3)
+    linework_cmd.add_argument('--overwrite', action='store_true', help='Atomically replace existing output directory on success')
+    linework_cmd.add_argument('--output', type=Path, required=True)
     preflight_cmd = commands.add_parser('preflight', help='Inspect input image quality, skew, clutter, and route recommendation')
     preflight_cmd.add_argument('--source', type=Path, required=True)
     preflight_cmd.add_argument('--drawing-type', default='auto')
@@ -295,6 +349,7 @@ def main():
         command.add_argument('--repair', action='store_true',
                              help='Run bounded local repair loop (up to 3 rounds) with historical best rollback')
         command.add_argument('--max-repairs', type=int, default=3)
+        command.add_argument('--overwrite', action='store_true', help='Atomically replace existing output directory on success')
         command.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
 
@@ -330,7 +385,7 @@ def main():
         )
         print(json.dumps({'status': res['status'], 'issues': len(res['issues']), 'output': str(args.output)}, ensure_ascii=False))
         return
-    if args.output.exists():
+    if args.output.exists() and not getattr(args, 'overwrite', False):
         parser.error(f'Output already exists: {args.output}')
     if args.mode == 'prepare':
         if args.output.suffix.lower() != '.png' or args.dpi <= 0:
@@ -362,11 +417,33 @@ def main():
         report.setdefault('units', 'uncalibrated raster pixels')
         report.update(mode=args.mode, intent=args.intent, input_route=args.input_route)
         (out / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+
+        # Persist default 1:1 top-bottom comparison & grid coordinate reference for designer review / screenshot micro-edits
+        ref_src = getattr(args, 'source', None) or getattr(args, 'simplified', None)
+        cropped_eval_src = None
+        if ref_src is not None and Path(ref_src).is_file():
+            import cv2
+            from fidelity_eval import render_grid_reference, render_top_bottom_comparison
+
+            ref_bgr = cv2.imread(str(ref_src), cv2.IMREAD_COLOR)
+            if ref_bgr is not None and getattr(args, 'crop_xyxy', None):
+                cx1, cy1, cx2, cy2 = [int(v) for v in args.crop_xyxy]
+                ref_bgr = ref_bgr[cy1:cy2, cx1:cx2]
+                cropped_eval_src = Path(scratch) / 'cropped_source.png'
+                cv2.imwrite(str(cropped_eval_src), ref_bgr)
+            preview_bgr = cv2.imread(str(out / 'cad-preview.png'), cv2.IMREAD_COLOR) if (out / 'cad-preview.png').is_file() else None
+            if ref_bgr is not None:
+                render_grid_reference(ref_bgr, out / 'grid-ref.png')
+                if preview_bgr is not None:
+                    render_top_bottom_comparison(ref_bgr, preview_bgr, out / 'comparison-top-bottom.png')
+
         if getattr(args, 'quality_report', False) or getattr(args, 'repair', False):
             from review_page import attach_quality_report_to_html
+            import cv2
+            from fidelity_eval import render_top_bottom_comparison
 
             out_layout = json.loads((out / 'layout.json').read_text(encoding='utf-8')) if (out / 'layout.json').is_file() else {}
-            src_img = args.source.resolve() if getattr(args, 'source', None) else None
+            src_img = cropped_eval_src or (args.source.resolve() if getattr(args, 'source', None) else None)
             if getattr(args, 'repair', False):
                 from repair_loop import run_repair_loop
 
@@ -398,11 +475,30 @@ def main():
                     layout_data=out_layout,
                     output_path=out / 'quality-report.json',
                 )
+            # Refresh top-bottom comparison using full-color cad-preview.png and metrics footer
+            if src_img is not None and src_img.is_file() and (out / 'cad-preview.png').is_file():
+                s_bgr = cv2.imread(str(src_img), cv2.IMREAD_COLOR)
+                p_bgr = cv2.imread(str(out / 'cad-preview.png'), cv2.IMREAD_COLOR)
+                if s_bgr is not None and p_bgr is not None:
+                    reg_m = qr_data.get('visual_metrics', {}).get('registered_metrics', {})
+                    ents = qr_data.get('entity_statistics', {}).get('total_entities', '—')
+                    st = qr_data.get('status', '')
+                    footer = (
+                        f"Status: {st} | Entities: {ents} | "
+                        f"Precision: {reg_m.get('edge_precision', '—')} | Edge F1: {reg_m.get('edge_f1', '—')} | "
+                        f"Chamfer: {reg_m.get('chamfer_bidirectional_px', '—')} px"
+                    )
+                    render_top_bottom_comparison(s_bgr, p_bgr, out / 'comparison-top-bottom.png', footer_text=footer)
+                    if (out / 'comparison').is_dir():
+                        shutil.copyfile(out / 'comparison-top-bottom.png', out / 'comparison' / 'comparison-top-bottom.png')
             frame_box = out_layout.get('frame') or out_layout.get('crop_xyxy')
             if frame_box and len(frame_box) == 4:
                 attach_quality_report_to_html(out / 'review.html', qr_data, out / 'comparison', frame_box)
         if args.output.exists():
-            parser.error(f'Output already exists: {args.output}')
+            if not getattr(args, 'overwrite', False):
+                parser.error(f'Output already exists: {args.output}')
+            backup = Path(scratch) / 'prev_output'
+            args.output.rename(backup)
         out.rename(args.output)
     print(args.output.resolve())
 

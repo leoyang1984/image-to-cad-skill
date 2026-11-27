@@ -12,6 +12,7 @@ from shapely import union_all
 from shapely.geometry import LineString, Point, Polygon, box
 
 from preview_primitives import render
+from section_drafting import make_coord_transforms, parse_calibration
 
 
 COMPONENT_STYLES = {
@@ -105,9 +106,19 @@ def _miter_corner_patches(wall_list):
                         break
     return patches
 
-def read_native(path,origin,height):
+def _pt_in_frame(value, frame):
+    if not isinstance(value, (list, tuple)) or len(value) != 2:
+        raise ValueError('Point must have [x, y]')
+    x, y = value
+    if type(x) not in (int, float) or type(y) not in (int, float) or not (math.isfinite(x) and math.isfinite(y)):
+        raise ValueError('Point must be finite')
+    return float(x), float(y)
+
+
+def read_native(path,origin,height,calibration=None):
     """Preview geometry comes from actual DXF, including native ARC sampling."""
     doc=ezdxf.readfile(path);objects=[]
+    _, dxf_to_px, _, _ = make_coord_transforms([0, 0, 1, height], calibration)
     entities = (
         (entity, part)
         for entity in doc.modelspace()
@@ -124,7 +135,10 @@ def read_native(path,origin,height):
             theta=np.deg2rad(np.linspace(start,start+angle,max(3,int(angle)+1)))
             points=np.array([ent.dxf.center.x+ent.dxf.radius*np.cos(theta),ent.dxf.center.y+ent.dxf.radius*np.sin(theta)]).T;closed=False
         else:raise ValueError(f'Unexpected native entity {kind}')
-        local=[[float(p[0]-origin[0]),float(height-1-p[1]-origin[1])] for p in points]
+        local = []
+        for p in points:
+            fx, fy = dxf_to_px((float(p[0]), float(p[1])))
+            local.append([float(fx - origin[0]), float(fy - origin[1])])
         objects.append({'id':parent.dxf.handle,'coordinates':local,'closed':closed,'layer':parent.dxf.layer,'native_type':kind})
     return doc,objects
 
@@ -152,7 +166,9 @@ def compile_layout(model,out):
     # Crop boundaries are cut ends, not new closing wall edges.
     boundary=mass.boundary.difference(clip.boundary.buffer(1e-7,cap_style='flat'))
     linework=list(boundary.geoms) if hasattr(boundary,'geoms') else [boundary]
-    doc=ezdxf.new('R2010');doc.units=0;doc.appids.new('REDRAW_PILOT')
+    cal = parse_calibration(model.get('calibration'), [0, 0, fw, fh], _pt_in_frame) if model.get('calibration') is not None else None
+    px_to_dxf, _, scale, dxf_units = make_coord_transforms([0, 0, fw, fh], cal)
+    doc=ezdxf.new('R2010');doc.units=dxf_units;doc.appids.new('REDRAW_PILOT')
     colored_components = model.get('colored_components', False)
     styles = COMPONENT_STYLES if colored_components else {
         layer: (7, None) for layer in ('A-WALL', 'A-DOOR', 'A-WINDOW')
@@ -164,7 +180,7 @@ def compile_layout(model,out):
     if model.get('stairs'):
         stair_layer = doc.layers.new('A-STAIR', dxfattribs={'color': 8})
         stair_layer.rgb = (110, 110, 110)
-    def xy(p):return (float(p[0]+left),float(fh-1-p[1]-top))
+    def xy(p):return px_to_dxf((float(p[0]+left),float(p[1]+top)))
     def tag(ent,oid):ent.set_xdata('REDRAW_PILOT',[(1000,oid)]);return ent
     for i,geom in enumerate(linework):
         if geom.is_empty:continue
@@ -245,7 +261,7 @@ def compile_layout(model,out):
             angle=lambda end:math.degrees(math.atan2(-(end-hinge)[1],(end-hinge)[0]))%360
             a,b=angle(closed_end),angle(open_end)
             start,end=(a,b) if (b-a)%360<180 else (b,a)
-            tag(space.add_arc(symbol_xy(hinge),radius,start,end,dxfattribs={'layer':symbol_layer}),oid)
+            tag(space.add_arc(symbol_xy(hinge),radius * scale,start,end,dxfattribs={'layer':symbol_layer}),oid)
         elif kind=='garage':
             for d in (-thickness/5, thickness/5):symbol_line(p+n*d,q+n*d)
         elif kind=='unresolved':
@@ -253,7 +269,7 @@ def compile_layout(model,out):
                 symbol_line(*opening['panel'])
         elif kind!='passage':
             raise ValueError('Unsupported opening kind')
-    dxf=out/'redrawn.dxf';doc.saveas(dxf);saved,objects=read_native(dxf,(left,top),fh)
+    dxf=out/'redrawn.dxf';doc.saveas(dxf);saved,objects=read_native(dxf,(left,top),fh,calibration=cal)
     audit=saved.audit()
     if audit.errors or audit.fixes:raise ValueError('DXF audit requires repair')
     if any(saved.layers.get(e.dxf.layer).is_off() for e in saved.modelspace()):raise ValueError('Unexpected hidden geometry')
@@ -279,7 +295,12 @@ def compile_layout(model,out):
     cv2.imwrite(str(out/'overlay.png'),overlay)
     summary={'scope':'one visually interpreted local layout; not an automatic image-to-CAD recognizer',
         'source_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'crop_xyxy':model['crop_xyxy'],
-        'units':'uncalibrated original-image pixels; x right, CAD y up',
+        'units': (
+            f"calibrated {cal['units']} (1 px = {cal['scale_per_px']} {cal['units']})"
+            if cal
+            else 'uncalibrated original-image pixels; x right, CAD y up'
+        ),
+        **({'calibration': cal} if cal else {}),
         'wall_objects':len(walls),'stairs':len(model.get('stairs',[])),'clear_swing_doors':sum(o['kind']=='door' for o in model['openings']),
         'clear_windows':sum(o['kind']=='window' for o in model['openings']),
         'unresolved_door_panels':sum(o['kind']=='unresolved' for o in model['openings']),

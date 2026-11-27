@@ -40,7 +40,7 @@ def execute(work, name, components=None, relationships=(), *, source='source.png
 
 def read_result(result, finished, *, cleaned=False, additional_types=(), expected_units=0):
     assert not finished.returncode, finished.stderr
-    expected = {'redrawn.dxf', 'cad-preview.png', 'layout.json', 'report.json', 'review.html'}
+    expected = {'redrawn.dxf', 'cad-preview.png', 'layout.json', 'report.json', 'review.html', 'comparison-top-bottom.png', 'grid-ref.png'}
     assert {p.name for p in result.iterdir()} == expected | ({'cleaned.png'} if cleaned else set())
     dxf = ezdxf.readfile(result / 'redrawn.dxf')
     audit = dxf.audit()
